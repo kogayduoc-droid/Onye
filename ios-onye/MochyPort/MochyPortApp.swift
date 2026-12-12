@@ -4061,6 +4061,7 @@ struct PlaylistDetailView: View {
         let tracks = library.sortedPlaylistView(filtered, order: viewSort, reversed: viewReversed)
         let missing = allMissing.filter { LibrarySearch.matches(needle: needle, fields: [$0]) }
         List {
+            PlaylistDurationSummaryView(tracks: allTracks, missingCount: allMissing.count, conflictCount: conflicts.count)
             Section("Thứ tự hiển thị") {
                 Picker("Sắp xếp tạm", selection: $viewSortName) {
                     ForEach(PlaylistViewSort.allCases) { option in Text(option.label).tag(option.rawValue) }

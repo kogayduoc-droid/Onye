@@ -101,3 +101,5 @@ Kế hoạch theo chặng và cách tính tiến độ chính: `../CHECKLIST.md`
 - [ ] Kiểm tra trên iOS: thao tác kéo, tìm, phát, xóa khi đang sắp xếp tạm; đối chiếu thêm sắp xếp theo tổng thời gian nghe và MixIt Android.
 
 - [x] Ghi nhớ thứ tự xem playlist trên thiết bị; thêm lọc nhóm ngày và phát/thêm hàng đợi theo nhóm nhạc mới; có XCTest, cần thử iPhone và đối chiếu dữ liệu ngày nhập Android.
+
+- [x] Viết tổng thời lượng playlist theo ảnh chụp AVFoundation, tùy chọn tính/hủy, giới hạn 1.000 tệp và phân biệt tệp thiếu/trùng/không đọc được; bổ sung XCTest. Cần thử nhiều định dạng và hủy trên thiết bị.

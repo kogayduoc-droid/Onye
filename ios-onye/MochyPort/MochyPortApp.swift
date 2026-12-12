@@ -1369,6 +1369,18 @@ final class LocalLibrary: ObservableObject {
         return result
     }
 
+    /// Sắp xếp tạm để duyệt/phát, không thay đổi thứ tự playlist trong bộ lưu.
+    func sortedPlaylistView(_ tracks: [Track], order: PlaylistViewSort, reversed: Bool) -> [Track] {
+        guard order != .custom else { return tracks }
+        let keys = tracks.map { track in
+            LibrarySortKey(id: track.id, filename: track.url.lastPathComponent, title: displayTitle(track),
+                           artist: effectiveArtist(track), album: effectiveAlbum(track), createdAt: track.fileCreatedAt,
+                           playCount: localPlayCounts[track.id] ?? 0, lastListenedAt: localLastListens[track.id])
+        }
+        let byID = Dictionary(tracks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return PlaylistViewSortRules.sorted(keys, order: order, reversed: reversed).compactMap { byID[$0] }
+    }
+
     func sortedAlbumTracks(_ values: [Track]) -> [Track] {
         values.sorted { left, right in
             let a = AlbumSortKey(disc: effectiveDiscNumber(left), track: effectiveTrackNumber(left), title: displayTitle(left))
@@ -4031,6 +4043,8 @@ struct PlaylistDetailView: View {
     @State private var copyMessage: String?
     @State private var sortMessage: String?
     @State private var pendingSort: LibrarySort?
+    @State private var viewSort: PlaylistViewSort = .custom
+    @State private var viewReversed = false
     @State private var query = ""
     var body: some View {
         let allTracks = library.playlistTracks(playlistID)
@@ -4039,18 +4053,29 @@ struct PlaylistDetailView: View {
             library.localIndex.ambiguous.contains($0)
         }
         let needle = LibrarySearch.normalized(query)
-        let tracks = allTracks.filter {
+        let filtered = allTracks.filter {
             PlaylistPolicy.matchesSearch(needle: needle, title: library.displayTitle($0), artist: library.displayArtist($0),
                                          album: library.displayAlbum($0), filename: $0.id)
         }
+        let tracks = library.sortedPlaylistView(filtered, order: viewSort, reversed: viewReversed)
         let missing = allMissing.filter { LibrarySearch.matches(needle: needle, fields: [$0]) }
         List {
+            Section("Thứ tự hiển thị") {
+                Picker("Sắp xếp tạm", selection: $viewSort) {
+                    ForEach(PlaylistViewSort.allCases) { option in Text(option.label).tag(option) }
+                }
+                if viewSort != .custom {
+                    Toggle("Đảo thứ tự", isOn: $viewReversed)
+                    Text("Chỉ thay đổi danh sách đang xem và thứ tự phát từ đây, không ghi lại playlist. Kéo bị tắt; mục thiếu không được sắp cùng bài có trên máy. Đảo thứ tự cũng đảo vị trí mục thiếu metadata.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
             if !tracks.isEmpty { CollectionPlaybackControls(tracks: tracks) }
             if !needle.isEmpty {
                 Text("Đang lọc: \(tracks.count) bài có trên máy, \(missing.count) mục thiếu. Phát và thêm hàng đợi áp dụng cho kết quả đang hiện; xóa tìm kiếm để đổi thứ tự playlist.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
-            Text(orderLocked ? "Kéo đổi thứ tự đang khóa. Mở khóa trong menu sắp xếp rồi nhấn Sửa để kéo." : "Đã mở khóa kéo đổi thứ tự. Nhấn Sửa để kéo; có thể khóa lại trong menu sắp xếp.")
+            Text(viewSort != .custom ? "Muốn kéo bài, chọn Thứ tự đã lưu và xóa tìm kiếm." : (orderLocked ? "Kéo đổi thứ tự đang khóa. Mở khóa trong menu sắp xếp rồi nhấn Sửa để kéo." : "Đã mở khóa kéo đổi thứ tự. Nhấn Sửa để kéo; có thể khóa lại trong menu sắp xếp."))
                 .font(.footnote).foregroundStyle(.secondary)
             if !conflicts.isEmpty {
                 Text("Có \(conflicts.count) mục trùng định danh trong thư viện. Onye giữ liên kết nhưng không phát các mục này. Hãy kiểm tra tên tệp và làm mới thư viện.")
@@ -4066,11 +4091,11 @@ struct PlaylistDetailView: View {
                         if library.current?.id == track.id { Image(systemName: "waveform").foregroundStyle(.purple) }
                     }
                 }
-                .moveDisabled(!PlaylistOrderLock.canDrag(locked: orderLocked, searching: !needle.isEmpty))
+                .moveDisabled(!PlaylistViewSortRules.canDrag(locked: orderLocked, searching: !needle.isEmpty, order: viewSort))
             }
             .onDelete { offsets in offsets.map { tracks[$0] }.forEach { library.remove($0, from: playlistID) } }
             .onMove { offsets, destination in
-                guard PlaylistOrderLock.canDrag(locked: orderLocked, searching: !needle.isEmpty) else { return }
+                guard PlaylistViewSortRules.canDrag(locked: orderLocked, searching: !needle.isEmpty, order: viewSort) else { return }
                 _ = library.movePlaylistTracks(playlistID, from: offsets, to: destination)
             }
             if !missing.isEmpty {

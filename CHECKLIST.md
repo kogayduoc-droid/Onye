@@ -5,7 +5,7 @@
 ## Cách đọc và tính tiến độ
 
 - `[x]` nghĩa là **đã hoàn tất đúng việc ghi ở dòng đó**, với bằng chứng trong trạng thái/tài liệu tương ứng; không có nghĩa toàn bộ ứng dụng đã chạy.
-- `[ ]` gồm việc chưa làm, mới có mã thử nghiệm nhưng chưa kiểm chứng, hoặc bị chặn. Nhiều mã iOS đã có sẵn; chưa đánh dấu hoàn tất các tính năng đó vì chưa build/XCTest/thử iOS.
+- `[ ]` gồm việc chưa làm, mới có mã thử nghiệm nhưng chưa kiểm chứng, hoặc bị chặn. Nhiều mã iOS đã có sẵn; chưa đánh dấu hoàn tất các tính năng đó chỉ vì build/XCTest đã đạt; vẫn cần thử hành vi iOS.
 - **Phần trăm danh sách** = số ô `[x]` chia tổng ô trong các chặng, làm tròn một chữ số thập phân. Đây chỉ là tỷ lệ đầu việc trong kế hoạch, **không phải phần trăm chức năng hay thời gian hoàn thành ứng dụng**; các việc không có độ khó bằng nhau và có thể được bổ sung sau khi đối chiếu sâu.
 - Xong một chặng khi mọi ô trong chặng đó đã có bằng chứng; không đánh dấu build hoặc kiểm thử khi không có kết quả. Có thể làm chặng khác song song khi một mục cần Xcode/thiết bị đang bị chặn. Người dùng đã cho phép tự quyết: có thể chạy workflow thủ công sớm với UI tạm để phát hiện lỗi; cần kiểm tra lại sau khi UI cuối hoàn thành.
 - Các tính năng phụ thuộc hệ điều hành, dịch vụ, quyền truy cập hoặc điều khoản bên thứ ba được đánh giá và làm phương án iOS hợp pháp/khả thi; không cam kết sao chép máy móc API Android hoặc vượt cơ chế bảo vệ. Nếu không khả thi, ghi rõ thay thế/giới hạn và bằng chứng.
@@ -20,9 +20,9 @@
 
 ## Chặng 2 — Build và nền tảng iOS
 - [x] Kiểm tra tĩnh cấu trúc YAML XcodeGen, target ứng dụng/XCTest, scheme và hai workflow chạy thủ công; thêm kiểm thử công cụ. Không thay thế build.
-- [ ] Tạo project bằng XcodeGen trên macOS và xử lý lỗi cấu hình, phụ thuộc, ký hiệu Swift/API iOS.
-- [ ] Build ứng dụng cho iPhone simulator với iOS 16+ và lưu log kết quả.
-- [ ] Chạy toàn bộ XCTest trên simulator, sửa các lỗi và lưu kết quả.
+- [x] Tạo project bằng XcodeGen trên macOS và xử lý lỗi cấu hình, phụ thuộc, ký hiệu Swift/API iOS.
+- [x] Build ứng dụng cho iPhone simulator với iOS 16+ và lưu log kết quả.
+- [x] Chạy toàn bộ XCTest trên simulator, sửa các lỗi và lưu kết quả.
 - [ ] Build thiết bị unsigned bằng workflow và kiểm tra cấu trúc IPA; không nhầm IPA unsigned với bản cài được.
 - [ ] Rà cấu hình tên, icon, bundle identifier, quyền, xoay ngang/dọc, accessibility và phân phối theo yêu cầu iOS.
 

@@ -1,9 +1,10 @@
 # STATUS — Onye iOS
 
 ## Đang ở đâu
-- 12/12/2026, sau tích hợp: bổ sung chỉ mục bài cục bộ khi thay danh sách, lọc ID trùng khi phát, tra dấu/tìm kiếm, xử lý playlist, kiểm tra lại hàng đợi khi xác nhận phiên tự động. Không đổi định dạng lưu. Xem cuối README. Đã thêm 6 XCTest chưa chạy.
-- Lần kiểm tra mới nhất: preflight đạt, 332 tệp Swift qua tree-sitter, 19 test công cụ đạt và 6 bỏ qua vì thiếu Ruby. Chưa có Xcode, chưa xác minh hành vi trên iOS. 11/81 ô checklist.
-- Nền SwiftUI/AVFoundation đang phát triển, chưa phải port hoàn chỉnh; chưa có IPA, chưa build/XCTest hay thử thiết bị. Người dùng cho phép tự quyết; chọn build thử sớm bằng UI tạm, kiểm tra lại sau khi UI hoàn thành. Hai workflow chạy thủ công, không tự chạy khi push/PR.
+- 12/12/2026: [GitHub Actions run 48974069837](https://github.com/kogayduoc-droid/Onye/actions/runs/48974069837) thành công: XcodeGen, simulator build và bước XCTest trên commit `da5be54` của nhánh làm việc. Các sửa lỗi đang ở PR #2, chưa gộp vào main. Không có số lượng test chi tiết do log artifact không truy cập được từ sandbox; cần thử thiết bị thật và UI cuối.
+- 12/12/2026, sau tích hợp: bổ sung chỉ mục bài cục bộ khi thay danh sách, lọc ID trùng khi phát, tra dấu/tìm kiếm, xử lý playlist, kiểm tra lại hàng đợi khi xác nhận phiên tự động. Không đổi định dạng lưu. Xem cuối README. Đã thêm 6 XCTest trong scheme kiểm thử.
+- Lần kiểm tra mới nhất: preflight đạt, 332 tệp Swift qua tree-sitter, 19 test công cụ đạt và 6 bỏ qua vì thiếu Ruby. Môi trường cục bộ không có Xcode; xem kết quả GitHub bên dưới. 14/81 ô checklist.
+- Nền SwiftUI/AVFoundation đang phát triển, chưa phải port hoàn chỉnh; chưa có IPA hoặc thử trên thiết bị thật. Người dùng cho phép tự quyết; chọn build thử sớm bằng UI tạm, kiểm tra lại sau khi UI hoàn thành. Hai workflow chạy thủ công, không tự chạy khi push/PR.
 - 12/12/2026: đã tích hợp `Onye-GitHub-build.zip` từ `Onye-chuyen-chat.zip` vào cây làm việc `kogayduoc-droid/Onye`, nhánh `arena/7cc87adc-onye` (nền `9c90c46`). Ba SHA-256 khớp bàn giao; `LICENSE` trùng; `git apply --reverse --check` khớp trước khi sửa. Không áp thêm patch.
 - Đã bổ sung khai báo API, mô tả mạng nội bộ, xoay iPad và kiểm tra IPA sau đóng gói (xem CHANG_2_AUDIT.md). Preflight đạt, tree-sitter 331 tệp Swift đạt, YAML và Bash `bash -n` đạt, `git diff --cached --check` bằng index tạm đạt. 19/25 test công cụ đạt; 6 ca cần Ruby bị bỏ qua do thiếu Ruby. Chưa thử IPA thật.
 - Xóa chỉ tệp vẫn giữ nhiều tham chiếu theo tên tệp; tệp cùng tên khác nội dung có thể nhận dữ liệu cũ. So sánh thống kê không phát hiện mọi thay đổi và không nguyên tử. Xem README để biết giới hạn.
@@ -11,7 +12,7 @@
 ## Cách kiểm tra
 - Tại `ios-onye`: `python3 tools/checklist_progress.py`, `ruby tools/check_build_contract.rb`, `python3 -B -m unittest discover -s tools/tests -p 'test_*.py' -v`, `python3 tools/preflight.py` và `python3 tools/check_swift_syntax.py` (tree-sitter cần được cài); chỉ kiểm tra đầu vào và cú pháp, không typecheck/build.
 - Trên macOS có Xcode/XcodeGen: `xcodegen generate`, rồi `xcodebuild test -project Onye.xcodeproj -scheme Onye -destination 'platform=iOS Simulator,id=<UDID>' CODE_SIGNING_ALLOWED=NO`; hoặc chạy workflow `Onye iOS build and tests` trên GitHub. Xem `GITHUB_BUILD.md` để xuất IPA chưa ký và ký phù hợp.
-- Hai workflow iOS cần có trên nhánh mặc định trước khi chạy thủ công. Chưa có kết quả build iOS.
+- Workflow simulator đã chạy thành công trên nhánh làm việc; workflow cần có trên nhánh mặc định để dispatch.
 
 ## Giả định và quyết định
 - Lịch sử nhóm theo ngày địa phương, bộ lọc ngắn bao gồm hôm nay và không gồm ngày tương lai; không gộp các lượt cùng bài như Android. CSV là ảnh chụp có xác nhận, tên tệp + giờ UTC, không mã hóa, không phải backup và không tự cập nhật khi lịch sử đổi. Chưa kiểm tra Files/iOS.
@@ -24,7 +25,7 @@
 - Người dùng muốn mỗi lượt làm mốc lớn gồm rất nhiều mốc nhỏ, có thể chạy lâu; tiếp tục bằng `T`, chủ động gộp mã, kiểm tra, sửa lỗi và tài liệu, không thay stack, không tạo web thay thế, không tự đưa mã lên GitHub/Drive.
 - Khi thống kê tác động xóa không khả dụng, từ chối xóa tệp kèm dữ liệu nhưng vẫn cho chọn chỉ xóa tệp; việc đối chiếu tổng hợp không đảm bảo dữ liệu không đổi.
 - So khớp tên tệp theo hướng thận trọng (bỏ qua hoa/thường và chuẩn Unicode): có thể giữ nhầm tham chiếu thiếu nhưng tránh gỡ nhầm khi thư viện cũ.
-- Không chạy nhập và tải chồng lấn; gọi tải từng bài trong phiên tải lô vẫn được phép. Tệp tạm tạo độc quyền; nguồn mở với O_NOFOLLOW/O_NONBLOCK và kiểm tra fstat/định danh nếu có, chưa build iOS. O_NOFOLLOW chỉ bảo vệ thành phần cuối, metadata không chứng minh nội dung không đổi, kiểm tra/di chuyển không nguyên tử và provider có thể có hạn chế.
+- Không chạy nhập và tải chồng lấn; gọi tải từng bài trong phiên tải lô vẫn được phép. Tệp tạm tạo độc quyền; nguồn mở với O_NOFOLLOW/O_NONBLOCK và kiểm tra fstat/định danh nếu có. O_NOFOLLOW chỉ bảo vệ thành phần cuối, metadata không chứng minh nội dung không đổi, kiểm tra/di chuyển không nguyên tử và provider có thể có hạn chế.
 - Seek bookmark/A–B hết hạn sẽ tạm dừng thay vì tự phát, A–B bị tắt; timeout 15 giây có thể trễ trong nền và chưa được xác thực AVPlayer.
 - Chỉ tự phát sau gián đoạn nếu hệ thống cho phép và ý định phát chưa bị hủy; khi audio session kích hoạt lỗi hoặc media reset thì giữ tạm dừng. Cần thử thông báo thực tế trên thiết bị.
 - Nhạc mới dùng ngày tạo tệp do filesystem cung cấp, không phải thời điểm thêm Android; không tạo dữ liệu giả khi thiếu, mở lại màn để cập nhật ngày/múi giờ.
@@ -42,7 +43,7 @@
 
 ## Chặn và giới hạn
 - Môi trường hiện tại thiếu Swift/Xcode/iOS SDK; chưa thể typecheck, build hoặc chạy XCTest/iOS. Tree-sitter không chứng minh tương thích Swift hoặc iOS SDK.
-- Workflow GitHub chưa chạy; không có bằng chứng tính năng iOS hoạt động. Cần đặc biệt kiểm tra xóa, import, metadata và phát trên thiết bị.
+- Build và XCTest simulator thành công không chứng minh toàn bộ tính năng iOS hoạt động. Cần đặc biệt kiểm tra xóa, import, metadata và phát trên thiết bị.
 - Thao tác nhập, dọn tệp tạm, xóa tệp/metadata, gỡ tham chiếu và relink không phải giao dịch; có thể xảy ra thay đổi đồng thời hoặc dọn không đầy đủ. Tệp tạm thiếu device/inode không đủ điều kiện để liệt kê/xóa; so sánh vẫn không phát hiện sửa giữ nguyên thuộc tính, tái sử dụng inode hay đổi sau khi kiểm tra. Không xóa dữ liệu thực để kiểm thử.
 - Đã smoke-test O_EXCL, O_NOFOLLOW và O_NONBLOCK với tệp/symlink/FIFO bằng Python trên filesystem Linux; không kiểm chứng mã Swift/Darwin hay iOS.
 

@@ -23,7 +23,7 @@
 - [x] Tạo project bằng XcodeGen trên macOS và xử lý lỗi cấu hình, phụ thuộc, ký hiệu Swift/API iOS.
 - [x] Build ứng dụng cho iPhone simulator với iOS 16+ và lưu log kết quả.
 - [x] Chạy toàn bộ XCTest trên simulator, sửa các lỗi và lưu kết quả.
-- [ ] Build thiết bị unsigned bằng workflow và kiểm tra cấu trúc IPA; không nhầm IPA unsigned với bản cài được.
+- [x] Build thiết bị unsigned bằng workflow và kiểm tra cấu trúc IPA; không nhầm IPA unsigned với bản cài được.
 - [ ] Rà cấu hình tên, icon, bundle identifier, quyền, xoay ngang/dọc, accessibility và phân phối theo yêu cầu iOS.
 
 ## Chặng 3 — Tệp nhạc và thư viện cục bộ

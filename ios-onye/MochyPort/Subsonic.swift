@@ -1885,9 +1885,7 @@ struct SubsonicSearchView: View {
     @State private var detailSong: SubsonicSong?
     @State private var clearSearchDraft: SubsonicSearchDisplaySnapshot?
     @State private var clearRecentDraft: [SubsonicRecentItem]?
-    var body: some View {
-        NavigationStack {
-            Form {
+    private var serverSection0: some View {
                 Section("Máy chủ Navidrome / Subsonic") {
                     Text(library.network.label).font(.caption).foregroundStyle(.secondary)
                     TextField("https://nhac.example.com", text: $model.baseURL)
@@ -1919,6 +1917,9 @@ struct SubsonicSearchView: View {
                         Button("Xóa đăng nhập mặc định (kiểu cũ)", role: .destructive) { model.forgetCredentials() }.disabled(model.isLoading)
                     }
                 }
+    }
+
+    private var serverSection1: some View {
                 Section("Cấu hình máy chủ đã lưu") {
                     Text("Tối đa 20 cấu hình. Mật khẩu ở Keychain thiết bị; tên, địa chỉ HTTPS và tài khoản lưu trong dữ liệu ứng dụng. Không có trong bản sao lưu JSON.")
                         .font(.caption).foregroundStyle(.secondary)
@@ -1941,6 +1942,9 @@ struct SubsonicSearchView: View {
                     Text("Chọn cấu hình chỉ nạp thông tin đăng nhập, không tự kết nối hoặc dừng bài đang phát. Playlist và hàng đợi máy chủ cũ có thể vẫn đang phát; chỉ dùng máy chủ tin cậy.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
+    }
+
+    private var serverSection2: some View {
                 Section("Phạm vi thư mục máy chủ") {
                     Button("Tải thư mục nhạc") { Task { await model.loadMusicFolders() } }.disabled(model.isLoading)
                     if !model.musicFolders.isEmpty {
@@ -1952,6 +1956,9 @@ struct SubsonicSearchView: View {
                     Text("Áp dụng cho tìm kiếm, danh sách album/nghệ sĩ, bài ngẫu nhiên, yêu thích và bài theo thể loại nếu máy chủ hỗ trợ. Danh sách thể loại, playlist, đề xuất và nội dung mở trực tiếp có thể không được lọc theo thư mục.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
+    }
+
+    private var serverSection3: some View {
                 Section("Duyệt cây thư mục máy chủ") {
                     Button("Tải thư mục gốc") { Task { await model.loadDirectoryRoot() } }.disabled(model.isLoading)
                     if model.directoryLoaded {
@@ -1968,11 +1975,17 @@ struct SubsonicSearchView: View {
                     Text("Hiển thị bài trực tiếp trong thư mục ở danh sách bài bên dưới, không tự quét thư mục con. Tương thích tùy máy chủ.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
+    }
+
+    private var serverSection4: some View {
                 Section("Báo lịch sử phát") {
                     Toggle("Gửi lượt nghe tới máy chủ", isOn: Binding(get: { library.scrobbleEnabled }, set: { library.setScrobbleEnabled($0) }))
                     Text("Mặc định tắt. Khi bật, Onye gửi bài đang phát và lượt nghe đủ điều kiện tới máy chủ; máy chủ có thể chuyển tiếp đến dịch vụ như Last.fm. Không gửi bản tải trên máy. Máy chủ có thể đã tự ghi lượt nghe, dẫn đến trùng.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
+    }
+
+    private var serverSection5: some View {
                 Section("Chất lượng luồng") {
                     Toggle("Chỉ tải qua Wi-Fi không tốn dữ liệu", isOn: $library.wifiOnlyDownloads)
                         .disabled(library.isDownloading || library.isBulkDownloading)
@@ -2007,6 +2020,9 @@ struct SubsonicSearchView: View {
                         Button("Hủy tải", role: .destructive) { model.cancelDownloads(library: library) }
                     }
                 }
+    }
+
+    private var serverSection6: some View {
                 Section("Tìm bài hát, album, nghệ sĩ") {
                     TextField("Tên bài, album hoặc nghệ sĩ", text: $model.query).disabled(model.isLoading)
                     Button { Task { await model.search() } } label: {
@@ -2020,6 +2036,9 @@ struct SubsonicSearchView: View {
                         Button("Xóa kết quả và từ khóa đang hiện", role: .destructive) { clearSearchDraft = snapshot }.disabled(model.isLoading)
                     }
                 }
+    }
+
+    private var serverSection7: some View {
                 Section("Kết quả máy chủ gần đây · phiên màn hình") {
                     Text("Lưu tối đa 30 mục trong RAM: album/nghệ sĩ từ tìm kiếm và playlist khi mở danh sách máy chủ; với bài hát, dùng menu nhấn giữ để ghi mà không đóng màn hình. Mở lại sẽ tải từ máy chủ, không tự phát. Đóng màn hình, đổi kết nối hoặc thư mục sẽ xóa danh sách. Không chủ ý lưu câu tìm, mật khẩu hay URL; tên và ID do máy chủ trả về có thể tự chứa dữ liệu riêng tư.")
                         .font(.caption).foregroundStyle(.secondary)
@@ -2039,12 +2058,18 @@ struct SubsonicSearchView: View {
                         }
                     }
                 }
+    }
+
+    private var serverSection8: some View {
                 Section("Khám phá") {
                     Text("Nhấn giữ nghệ sĩ hoặc bài hát để yêu cầu bài tương tự hay bài nổi bật. Máy chủ có thể dùng dịch vụ bên ngoài; kết quả phụ thuộc máy chủ.")
                         .font(.caption).foregroundStyle(.secondary)
                     Button("Lấy tối đa 50 bài ngẫu nhiên") { Task { await model.loadRandomSongs() } }.disabled(model.isLoading)
                     Text("Kết quả do máy chủ chọn và có thể thay đổi khi tải lại.").font(.caption).foregroundStyle(.secondary)
                 }
+    }
+
+    private var serverSection9: some View {
                 Section("Dấu vị trí trên máy chủ") {
                     Text("Chỉ tải/lưu khi bạn yêu cầu. Dấu máy chủ độc lập với dấu trên thiết bị; hỗ trợ bài nhạc, không hỗ trợ podcast/video. Nội dung có thể thay đổi từ thiết bị khác.")
                         .font(.caption).foregroundStyle(.secondary)
@@ -2077,6 +2102,9 @@ struct SubsonicSearchView: View {
                         }
                     }
                 }
+    }
+
+    private var serverSection10: some View {
                 Section("Hàng đợi đã lưu trên máy chủ") {
                     Text("Đọc khi bạn yêu cầu, không ghi lên máy chủ và không thay hàng đợi đang phát. Danh sách kết quả đang xem sẽ được thay thế; video, thư mục và loại không hỗ trợ bị bỏ qua. Chọn bài sẽ phát từ đầu; có thể khôi phục thủ công vị trí nếu máy chủ cung cấp đủ thông tin. Không khôi phục shuffle.")
                         .font(.caption).foregroundStyle(.secondary)
@@ -2093,6 +2121,9 @@ struct SubsonicSearchView: View {
                         }.disabled(model.isLoading)
                     }
                 }
+    }
+
+    private var serverSection11: some View {
                 Section("Đang phát trên máy chủ") {
                     Text("Chỉ tải khi bạn yêu cầu. Máy chủ có thể trả hoạt động của mọi tài khoản, gồm tên người dùng và thiết bị; thông tin có thể cũ hoặc không chính xác. Không tự chia sẻ, lưu hay cập nhật định kỳ.")
                         .font(.caption).foregroundStyle(.secondary)
@@ -2110,11 +2141,17 @@ struct SubsonicSearchView: View {
                         }
                     }
                 }
+    }
+
+    private var serverSection12: some View {
                 Section("Yêu thích") {
                     Button { Task { await model.loadStarred() } } label: {
                         if model.isLoading { ProgressView() } else { Label("Tải bài hát, album và nghệ sĩ yêu thích", systemImage: "heart") }
                     }.disabled(model.isLoading)
                 }
+    }
+
+    private var serverSection13: some View {
                 Section("Thể loại") {
                     Button("Tải thể loại") { Task { await model.loadGenres() } }.disabled(model.isLoading)
                     ForEach(model.genres) { genre in
@@ -2133,6 +2170,9 @@ struct SubsonicSearchView: View {
                         .disabled(model.isLoading)
                     }
                 }
+    }
+
+    private var serverSection14: some View {
                 Section(model.showingSearchArtists ? "Nghệ sĩ · kết quả tìm kiếm" : "Nghệ sĩ") {
                     Button { Task { await model.loadArtists() } } label: {
                         if model.isLoading { ProgressView() } else { Text("Tải nghệ sĩ") }
@@ -2163,6 +2203,9 @@ struct SubsonicSearchView: View {
                         Button("Tải thêm nghệ sĩ tìm kiếm") { Task { await model.loadMoreSearchArtists() } }.disabled(model.isLoading)
                     }
                 }
+    }
+
+    private var serverSection15: some View {
                 Section(model.albumSectionTitle) {
                     Picker("Danh sách album", selection: $model.albumOrder) {
                         ForEach(SubsonicAlbumOrder.allCases) { order in Text(order.label).tag(order) }
@@ -2203,6 +2246,9 @@ struct SubsonicSearchView: View {
                         Button("Tải thêm album") { Task { await model.loadMoreAlbums() } }.disabled(model.isLoading)
                     }
                 }
+    }
+
+    private var serverSection16: some View {
                 Section("Podcast máy chủ") {
                     Button("Tải các kênh podcast") { Task { await model.loadPodcastChannels() } }.disabled(model.isLoading)
                     ForEach(model.podcastChannels) { channel in
@@ -2226,6 +2272,9 @@ struct SubsonicSearchView: View {
                     Text("Chỉ phát tập hoàn tất có streamId qua máy chủ HTTPS; mở một tập thay hàng đợi. Không tự truy cập RSS hay URL ảnh ngoài, không tải offline hoặc sửa đăng ký podcast.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
+    }
+
+    private var serverSection17: some View {
                 Section("Playlist máy chủ") {
                     Button("Tạo playlist mới") { showCreatePlaylist = true }.disabled(model.isLoading)
                     Button { Task { await model.loadPlaylists() } } label: {
@@ -2251,6 +2300,9 @@ struct SubsonicSearchView: View {
                         .disabled(model.isLoading)
                     }
                 }
+    }
+
+    private var serverSection18: some View {
                 Section(model.resultTitle) {
                     if !model.results.isEmpty {
                         HStack {
@@ -2338,8 +2390,43 @@ struct SubsonicSearchView: View {
                         Button("Tải thêm bài theo thể loại") { Task { await model.loadMoreGenreSongs() } }.disabled(model.isLoading)
                     }
                 }
+    }
+
+    var body: some View { NavigationStack { serverFinalContent } }
+
+    private var serverForm: some View {
+            Form {
+                Group {
+                    serverSection0
+                    serverSection1
+                    serverSection2
+                    serverSection3
+                    serverSection4
+                    serverSection5
+                    serverSection6
+                }
+                Group {
+                    serverSection7
+                    serverSection8
+                    serverSection9
+                    serverSection10
+                    serverSection11
+                    serverSection12
+                    serverSection13
+                }
+                Group {
+                    serverSection14
+                    serverSection15
+                    serverSection16
+                    serverSection17
+                    serverSection18
+                }
             }
             .navigationTitle("Nguồn nhạc")
+    }
+
+    private var serverDialogs1: some View {
+        serverForm
             .confirmationDialog("Xóa mục máy chủ gần đây?", isPresented: Binding(get: { clearRecentDraft != nil }, set: { if !$0 { clearRecentDraft = nil } }), titleVisibility: .visible) {
                 if let expected = clearRecentDraft {
                     Button("Xóa danh sách", role: .destructive) {
@@ -2405,6 +2492,10 @@ struct SubsonicSearchView: View {
                 }
                 Button("Hủy", role: .cancel) { model.playlistChoiceSong = nil }
             }
+    }
+
+    private var serverDialogs2: some View {
+        serverDialogs1
             .alert("Tạo playlist trên máy chủ", isPresented: $showCreatePlaylist) {
                 TextField("Tên playlist", text: $newPlaylistName)
                 Button("Tạo") { let name = newPlaylistName; newPlaylistName = ""; Task { await model.createPlaylist(named: name) } }
@@ -2415,6 +2506,10 @@ struct SubsonicSearchView: View {
                 Button("Lưu") { model.createProfile(name: newProfileName) }
                 Button("Hủy", role: .cancel) { }
             } message: { Text("Lưu địa chỉ, tài khoản và mật khẩu đang nhập; không tự kiểm tra kết nối.") }
+    }
+
+    private var serverDialogs3: some View {
+        serverDialogs2
             .confirmationDialog("Xóa cấu hình?", isPresented: Binding(get: { profileToDelete != nil }, set: { if !$0 { profileToDelete = nil } }), titleVisibility: .visible) {
                 if let profile = profileToDelete {
                     Button("Xóa cấu hình và mật khẩu", role: .destructive) { model.deleteProfile(profile); profileToDelete = nil }
@@ -2482,6 +2577,10 @@ struct SubsonicSearchView: View {
                     Text("Sẽ thay hàng đợi hiện tại bằng \(draft.candidate.songIDs.count) bài được giữ, mở ‘\(String(draft.candidate.title.prefix(200)))’ tại khoảng \(draft.candidate.position) giây và tạm dừng. Shuffle sẽ tắt; phiên cục bộ đã lưu sẽ bị xóa. Tua luồng có thể thất bại hoặc không chính xác. Không ghi hàng đợi lên máy chủ.")
                 }
             }
+    }
+
+    private var serverFinalContent: some View {
+        serverDialogs3
             .confirmationDialog("Mở tập podcast?", isPresented: Binding(get: { selectedPodcastEpisode != nil }, set: { if !$0 { selectedPodcastEpisode = nil } }), titleVisibility: .visible) {
                 if let episode = selectedPodcastEpisode {
                     if let id = model.podcastProgressID(episode), let position = library.podcastProgress[id], position > 0 {
@@ -2527,6 +2626,5 @@ struct SubsonicSearchView: View {
             .alert("Nguồn nhạc", isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })) {
                 Button("Đóng", role: .cancel) { model.error = nil }
             } message: { Text(model.error ?? "") }
-        }
     }
 }

@@ -11,7 +11,7 @@
 - Các tính năng phụ thuộc hệ điều hành, dịch vụ, quyền truy cập hoặc điều khoản bên thứ ba được đánh giá và làm phương án iOS hợp pháp/khả thi; không cam kết sao chép máy móc API Android hoặc vượt cơ chế bảo vệ. Nếu không khả thi, ghi rõ thay thế/giới hạn và bằng chứng.
 
 ## Chặng 1 — Lập nền và kiểm kê
-- [x] Xác nhận nguồn Android gốc, nhánh iOS, giấy phép và phạm vi native iOS; ghi trong `ios-onye/SPEC.md`, `ios-onye/FORK_NOTES.md`.
+- [x] Xác nhận nguồn Android gốc, nhánh iOS, giấy phép và phạm vi native iOS; ghi trong `ios-onye/SPEC.md` và `ios-onye/README.md`.
 - [x] Kiểm kê các nhóm mã Android và các nguồn/module hiện diện; lập các chặng bao phủ bên dưới và bảng đối chiếu `ios-onye/PORT_MATRIX.md`.
 - [x] Kiểm tra dự án iOS có cấu hình XcodeGen, plist, source, XCTest và workflow simulator/IPA chưa ký.
 - [x] Củng cố công cụ kiểm tra đầu vào để báo lỗi plist sai kiểu, cấu hình mở audio, phát nền và xoay màn hình mà không tự sửa dữ liệu.

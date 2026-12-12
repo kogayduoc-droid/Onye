@@ -84,7 +84,7 @@ Kế hoạch theo chặng và cách tính tiến độ chính: `../CHECKLIST.md`
 - [x] Viết tra cứu ID thận trọng cho gần đây/nghe nhiều/báo cáo, chặn queue lỗi trong các thao tác lô; thêm 5 XCTest chưa chạy.
 - [ ] Rà các luồng tạo/phát từ danh sách khác và các mã nguồn còn lại để đối chiếu ID trùng; kiểm thử trên iOS trước khi khẳng định an toàn.
 
-- [x] Rà cấu hình tĩnh Chặng 2, ghi `CHANG_2_AUDIT.md`, bổ sung kiểm tra cú pháp Bash workflow và unit test; không phải build.
+- [x] Rà cấu hình tĩnh Chặng 2, bổ sung kiểm tra cú pháp Bash workflow và unit test; không phải build.
 - [ ] Cần macOS/Xcode hoặc kết quả hai workflow GitHub, cùng UI/icon cuối, để hoàn tất Chặng 2; chờ kết quả thực tế, không đánh dấu xong.
 
 - [x] Quyết định thử workflow thủ công sớm với UI tạm theo lựa chọn người dùng; chưa có run, không đánh dấu build thành công.

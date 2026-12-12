@@ -1985,7 +1985,7 @@ struct SubsonicSearchView: View {
                 }
     }
 
-    private var serverSection5: some View {
+    @ViewBuilder private var serverSection5: some View {
                 Section("Chất lượng luồng") {
                     Toggle("Chỉ tải qua Wi-Fi không tốn dữ liệu", isOn: $library.wifiOnlyDownloads)
                         .disabled(library.isDownloading || library.isBulkDownloading)

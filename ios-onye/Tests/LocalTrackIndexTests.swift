@@ -60,4 +60,23 @@ final class LocalTrackIndexTests: XCTestCase {
         let changed = LocalTrackIndex([track, song("/b/a.mp3")])
         XCTAssertFalse(PlaylistTransfer.stillValid(plan, source: source, target: target, available: changed.available))
     }
+    func testMutationPoliciesSkipAmbiguousIDsWithoutRemovingExistingData() {
+        let track = song("/a/shared.mp3"), unique = song("/a/unique.mp3")
+        let index = LocalTrackIndex([track, song("/b/shared.mp3"), unique])
+        let favorites = FavoriteBatchPolicy.apply(existing: [track.id], candidates: [track.id, unique.id],
+                                                  available: index.available, favorite: false)
+        XCTAssertTrue(favorites.result.contains(track.id))
+        XCTAssertEqual(favorites.unavailable, 1)
+        let refresh = MetadataBatchPolicy.refreshPlan(candidates: [track.id, unique.id], available: index.available)
+        XCTAssertEqual(refresh.ids, [unique.id])
+        XCTAssertEqual(refresh.skipped, 1)
+    }
+
+    func testConfirmingTrackFailsIfIDBecomesAmbiguousOrURLChanges() {
+        let original = song("/a/shared.mp3"), replacement = song("/b/shared.mp3")
+        XCTAssertTrue(LocalTrackIndex([original]).matches(original))
+        XCTAssertFalse(LocalTrackIndex([original, replacement]).matches(original))
+        XCTAssertFalse(LocalTrackIndex([replacement]).matches(original))
+    }
+
 }

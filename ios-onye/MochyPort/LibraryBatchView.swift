@@ -13,9 +13,9 @@ struct LibraryBatchView: View {
     @State private var playlistResult: String?
 
     private var filtered: [Track] {
-        library.filteredTracks(query: query, favoritesOnly: false, downloadedOnly: false, sort: .title)
+        library.filteredTracks(query: query, favoritesOnly: false, downloadedOnly: false, sort: .title).filter { library.localIndex.matches($0) }
     }
-    private var selectedTracks: [Track] { library.tracks.filter { selected.contains($0.id) } }
+    private var selectedTracks: [Track] { library.tracks.filter { selected.contains($0.id) && library.localIndex.matches($0) } }
 
     var body: some View {
         let results = filtered
@@ -38,7 +38,7 @@ struct LibraryBatchView: View {
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     if chosen.count != selected.count {
-                        Text("Một số bài đã chọn không còn trên máy và sẽ được bỏ qua.").font(.caption).foregroundStyle(.secondary)
+                        Text("Một số bài đã chọn không còn trên máy hoặc bị trùng tên và sẽ được bỏ qua.").font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 Section("Bài hát") {
@@ -103,7 +103,7 @@ struct LibraryBatchView: View {
             .confirmationDialog("Hoàn tác sửa thông tin?", isPresented: $confirmUndoMetadata, titleVisibility: .visible) {
                 Button("Hoàn tác") {
                     guard let result = library.undoBatchOverrides() else { message = "Không thể hoàn tác; dữ liệu chưa thay đổi."; return }
-                    message = "Đã khôi phục \(result.restored), bỏ qua do sửa sau đó \(result.conflict), không còn trên máy \(result.unavailable), vượt giới hạn \(result.overLimit). Bản hoàn tác đã được xóa."
+                    message = "Đã khôi phục \(result.restored), bỏ qua do sửa sau đó \(result.conflict), không còn hoặc trùng tên \(result.unavailable), vượt giới hạn \(result.overLimit). Bản hoàn tác đã được xóa."
                 }
                 Button("Hủy", role: .cancel) { }
             } message: { Text("Chỉ hoàn tác lần sửa thông tin hàng loạt gần nhất. Các bài đã thay đổi sau đó sẽ bị bỏ qua; không thay đổi tệp nhạc.") }
@@ -117,12 +117,12 @@ struct LibraryBatchView: View {
         let ordered = library.tracks.map(\.id).filter { selected.contains($0) }
         let missing = selected.subtracting(ordered).sorted()
         let plan = library.setLocalFavorites(ordered + missing, favorite: favorite)
-        message = "Đã đổi \(plan.changed), không đổi \(plan.unchanged), không còn trên máy \(plan.unavailable), vượt giới hạn \(plan.overLimit)."
+        message = "Đã đổi \(plan.changed), không đổi \(plan.unchanged), không còn hoặc trùng tên \(plan.unavailable), vượt giới hạn \(plan.overLimit)."
     }
 
     private func enqueue(_ tracks: [Track], next: Bool) {
         guard let plan = library.enqueueCollection(tracks, playNext: next) else { message = "Không có hàng đợi hợp lệ."; return }
-        message = "Đã thêm hoặc chuyển \(plan.accepted.count), bỏ qua \(plan.skipped), không còn trên máy \(selected.count - tracks.count), vượt giới hạn \(plan.overLimit)."
+        message = "Đã thêm hoặc chuyển \(plan.accepted.count), bỏ qua \(plan.skipped), không còn hoặc trùng tên \(selected.count - tracks.count), vượt giới hạn \(plan.overLimit)."
     }
 }
 

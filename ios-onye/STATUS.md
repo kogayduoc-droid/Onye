@@ -1,6 +1,7 @@
 # STATUS — Onye iOS
 
 ## Đang ở đâu
+- Bổ sung bảo vệ ID cục bộ mơ hồ cho xóa/chia sẻ tệp, ảnh bìa, metadata, yêu thích, lời nhúng, lịch sử và thao tác hàng loạt. Metadata đọc nền chỉ được ghi nếu ID vẫn duy nhất và URL còn khớp; không chứng minh nội dung tệp không đổi. Các thao tác dọn liên kết thiếu vẫn giữ ID trùng. Hai XCTest mới cần chạy trên simulator.
 - 12/12/2026: [GitHub Actions run 48975946967](https://github.com/kogayduoc-droid/Onye/actions/runs/48975946967) trên commit `ac6f90b` build Release iphoneos unsigned, đóng gói IPA, kiểm tra ZIP và `check_ipa.py`, tạo checksum và tải artifact thành công. Artifact `Onye-unsigned-device-package` hết hạn 19/12/2026. Chưa tải được artifact trong sandbox, chưa ký hoặc thử cài trên thiết bị.
 - 12/12/2026: [GitHub Actions run 48974069837](https://github.com/kogayduoc-droid/Onye/actions/runs/48974069837) thành công: XcodeGen, simulator build và bước XCTest trên commit `da5be54` của nhánh làm việc. Các sửa lỗi đang ở PR #2, chưa gộp vào main. Không có số lượng test chi tiết do log artifact không truy cập được từ sandbox; cần thử thiết bị thật và UI cuối.
 - 12/12/2026, sau tích hợp: bổ sung chỉ mục bài cục bộ khi thay danh sách, lọc ID trùng khi phát, tra dấu/tìm kiếm, xử lý playlist, kiểm tra lại hàng đợi khi xác nhận phiên tự động. Không đổi định dạng lưu. Xem cuối README. Đã thêm 6 XCTest trong scheme kiểm thử.

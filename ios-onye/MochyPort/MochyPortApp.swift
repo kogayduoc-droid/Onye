@@ -344,7 +344,7 @@ final class LocalLibrary: ObservableObject {
 
     private func rememberPlay(_ track: Track) {
         // Chỉ ghi lịch sử nhạc cục bộ; URL và token máy chủ không được lưu.
-        guard track.stableID == nil, tracks.contains(where: { $0.id == track.id }) else { return }
+        guard localIndex.matches(track) else { return }
         recentIDs.removeAll { $0 == track.id }
         recentIDs.insert(track.id, at: 0)
         if recentIDs.count > 100 { recentIDs = Array(recentIDs.prefix(100)) }
@@ -375,7 +375,7 @@ final class LocalLibrary: ObservableObject {
     }
 
     private func recordLocalListen(_ track: Track) {
-        guard track.stableID == nil, tracks.contains(where: { $0.id == track.id }) else { return }
+        guard localIndex.matches(track) else { return }
         LocalPlayCounts.increment(track.id, counts: &localPlayCounts)
         if localPlayCounts[track.id] != nil {
             let timestamp = Date().timeIntervalSince1970
@@ -1005,18 +1005,18 @@ final class LocalLibrary: ObservableObject {
     }
 
     func coverOverrideForExport(_ track: Track) async -> Data? {
-        guard track.stableID == nil, tracks.contains(where: { $0.id == track.id }) else { return nil }
+        guard localIndex.matches(track) else { return nil }
         let url = coverOverrideURL(track.id)
         let data = await Task.detached(priority: .utility) {
             try? BoundedFileReader.read(url, maximum: CoverOverrideStore.maximumOutputBytes)
         }.value
-        guard !Task.isCancelled, tracks.contains(where: { $0.id == track.id }),
+        guard !Task.isCancelled, localIndex.matches(track),
               let data = data, !data.isEmpty, UIImage(data: data) != nil else { return nil }
         return data
     }
 
     func setCoverOverride(_ data: Data, for track: Track) -> Bool {
-        guard track.stableID == nil, tracks.contains(where: { $0.id == track.id }),
+        guard localIndex.matches(track),
               !data.isEmpty, data.count <= CoverOverrideStore.maximumOutputBytes, let image = UIImage(data: data) else { return false }
         let url = coverOverrideURL(track.id)
         do {
@@ -1033,7 +1033,7 @@ final class LocalLibrary: ObservableObject {
     }
 
     func removeCoverOverride(for track: Track) -> Bool {
-        guard track.stableID == nil, tracks.contains(where: { $0.id == track.id }) else { return false }
+        guard localIndex.matches(track) else { return false }
         let url = coverOverrideURL(track.id)
         do { if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) } }
         catch { return false }
@@ -1090,7 +1090,7 @@ final class LocalLibrary: ObservableObject {
 
     /// Đọc lại bìa cục bộ khi bộ nhớ đệm đã giải phóng ảnh.
     func ensureLocalArtwork(for track: Track) {
-        guard track.stableID == nil, artwork(for: track.id) == nil,
+        guard localIndex.matches(track), artwork(for: track.id) == nil,
               localArtworkTasks[track.id] == nil else { return }
         let id = track.id
         let taskID = UUID()
@@ -1106,7 +1106,7 @@ final class LocalLibrary: ObservableObject {
             let overrideURL = self.coverOverrideURL(id)
             let saved = await Task.detached(priority: .utility) { try? BoundedFileReader.read(overrideURL, maximum: CoverOverrideStore.maximumOutputBytes) }.value
             guard !Task.isCancelled else { return }
-            if let saved = saved, let image = UIImage(data: saved), self.tracks.contains(where: { $0.id == id }) {
+            if let saved = saved, let image = UIImage(data: saved), self.localIndex.matches(track) {
                 self.objectWillChange.send()
                 self.cacheArtwork(image, trackID: id)
                 if self.current?.id == id { self.updateNowPlaying() }
@@ -1121,7 +1121,7 @@ final class LocalLibrary: ObservableObject {
                 guard let bytes = try? await item.load(.dataValue), bytes.count <= 8_000_000 else { continue }
                 let thumbnail = await Task.detached(priority: .utility) { Self.thumbnailJPEG(bytes) }.value
                 guard !Task.isCancelled, let thumbnail = thumbnail, let image = UIImage(data: thumbnail),
-                      self.tracks.contains(where: { $0.id == id }) else { return }
+                      self.localIndex.matches(track) else { return }
                 self.objectWillChange.send()
                 self.cacheArtwork(image, trackID: id)
                 if self.current?.id == id { self.updateNowPlaying() }
@@ -1148,7 +1148,7 @@ final class LocalLibrary: ObservableObject {
 
     @discardableResult
     func setTrackOverride(_ value: TrackOverride?, for track: Track) -> Bool {
-        guard track.stableID == nil, tracks.contains(where: { $0.id == track.id }),
+        guard localIndex.matches(track),
               track.id.utf8.count <= 2_000, value?.isValid ?? true else { return false }
         var updated = trackOverrides
         if let value = value, value.hasValues { updated[track.id] = value } else { updated.removeValue(forKey: track.id) }
@@ -1159,7 +1159,7 @@ final class LocalLibrary: ObservableObject {
         return true
     }
     func setBatchOverrides(ids: [String], field: BatchOverrideField, operation: BatchOverrideOperation) -> BatchOverridePlan? {
-        let available = Set(tracks.filter { $0.stableID == nil }.map(\.id))
+        let available = localIndex.available
         guard let plan = BatchTrackOverrides.plan(existing: trackOverrides, candidates: ids, available: available,
                                                   field: field, operation: operation),
               let data = try? JSONEncoder().encode(plan.values) else { return nil }
@@ -1175,7 +1175,7 @@ final class LocalLibrary: ObservableObject {
 
     func undoBatchOverrides() -> BatchOverrideUndoPlan? {
         guard let undo = batchOverrideUndo else { return nil }
-        let available = Set(tracks.filter { $0.stableID == nil }.map(\.id))
+        let available = localIndex.available
         let plan = undo.plan(current: trackOverrides, available: available)
         guard let data = try? JSONEncoder().encode(plan.values) else { return nil }
         if plan.restored > 0 {
@@ -1231,7 +1231,7 @@ final class LocalLibrary: ObservableObject {
     }
 
     func rememberSearchTrack(_ track: Track, query: String) {
-        guard track.stableID == nil, tracks.contains(where: { $0.id == track.id && $0.url == track.url }),
+        guard localIndex.matches(track),
               let updated = RecentSearchTracks.record(track.id, query: query, isLocal: true,
                   available: [track.id], in: recentSearchTrackIDs) else { return }
         updateRecentSearchTracks(updated)
@@ -1379,11 +1379,11 @@ final class LocalLibrary: ObservableObject {
         }
     }
 
-    private func publishMetadataBatch(_ batch: [String: TrackMetadata]) {
+    private func publishMetadataBatch(_ batch: [String: TrackMetadata], expected: [String: Track]) {
         guard !batch.isEmpty else { return }
-        let available = Set(tracks.map(\.id))
+        let available = localIndex.available
         var merged = metadata
-        for (id, var info) in batch where available.contains(id) {
+        for (id, var info) in batch where available.contains(id) && expected[id].map({ localIndex.matches($0) }) == true {
             if let image = info.artwork, !FileManager.default.fileExists(atPath: coverOverrideURL(id).path) { cacheArtwork(image, trackID: id) }
             // Không giữ ảnh vô hạn trong dictionary metadata.
             info.artwork = nil
@@ -1395,7 +1395,7 @@ final class LocalLibrary: ObservableObject {
 
     /// Hủy công việc đọc cũ và xóa cache metadata của các tệp được chọn; không thay đổi override.
     func refreshLocalMetadata(ids: [String]) -> MetadataRefreshPlan {
-        let available = Set(tracks.filter { $0.stableID == nil }.map(\.id))
+        let available = localIndex.available
         let plan = MetadataBatchPolicy.refreshPlan(candidates: ids, available: available)
         guard !plan.ids.isEmpty else { return plan }
         metadataTask?.cancel()
@@ -1422,7 +1422,8 @@ final class LocalLibrary: ObservableObject {
 
     private func loadMetadata() {
         metadataTask?.cancel()
-        let pending = tracks.filter { metadata[$0.id] == nil }
+        let pending = tracks.filter { localIndex.matches($0) && metadata[$0.id] == nil }
+        let expected = Dictionary(uniqueKeysWithValues: pending.map { ($0.id, $0) })
         let savedInfo = offlineInfo
         metadataTask = Task { [weak self] in
             var batch: [String: TrackMetadata] = [:]
@@ -1475,13 +1476,13 @@ final class LocalLibrary: ObservableObject {
                 batch[track.id] = found
                 let containsPlayingTrack = self.current.map { batch[$0.id] != nil } ?? false
                 if MetadataBatchPolicy.shouldFlush(count: batch.count, elapsed: Date().timeIntervalSince(lastFlush), containsPlayingTrack: containsPlayingTrack) {
-                    self.publishMetadataBatch(batch)
+                    self.publishMetadataBatch(batch, expected: expected)
                     batch.removeAll(keepingCapacity: true)
                     lastFlush = Date()
                 }
             }
             guard !Task.isCancelled, let self = self else { return }
-            self.publishMetadataBatch(batch)
+            self.publishMetadataBatch(batch, expected: expected)
         }
     }
 
@@ -2205,7 +2206,7 @@ final class LocalLibrary: ObservableObject {
 
     func saveCurrentBookmark() -> Bool {
         guard PlaybackStateRules.canCapturePosition(restorationPending: restorationSeekID != nil, bookmarkPending: bookmarkSeekID != nil, loopPending: abSeekID != nil),
-              let track = current, track.stableID == nil, tracks.contains(where: { $0.id == track.id && $0.url == track.url }),
+              let track = current, localIndex.matches(track),
               AudioLibraryScan.isAvailable(track.url, in: folder),
               duration.isFinite, duration > 0, position.isFinite, position <= duration,
               let updated = LocalBookmarks.setting(id: track.id, seconds: position, in: bookmarks),
@@ -2314,8 +2315,8 @@ final class LocalLibrary: ObservableObject {
     }
 
     func shareAudio(_ track: Track) -> AudioShareDraft? {
-        let available = Set(tracks.filter { $0.stableID == nil }.map(\.id))
-        guard let url = AudioSharePolicy.validURL(candidate: track.url, folder: folder,
+        let available = localIndex.available
+        guard localIndex.matches(track), let url = AudioSharePolicy.validURL(candidate: track.url, folder: folder,
                                                   isLocal: track.stableID == nil, available: available) else {
             errorMessage = "Chỉ chia sẻ được bản sao âm thanh còn trên máy trong thư viện Onye."
             return nil
@@ -2325,7 +2326,7 @@ final class LocalLibrary: ObservableObject {
 
     func audioDeletionDraft(_ track: Track) -> AudioDeletionDraft? {
         guard LibraryOperationPolicy.canRestore(isImporting: isImporting, isDownloading: isDownloading, isBulkDownloading: isBulkDownloading),
-              track.stableID == nil, tracks.contains(where: { $0.id == track.id && $0.url == track.url && $0.stableID == nil }),
+              localIndex.matches(track),
               let snapshot = AudioDeletionPolicy.capture(track.url, folder: folder) else {
             errorMessage = "Không thể chuẩn bị xóa: hãy đợi nhập/tải xong và kiểm tra tệp còn trong thư viện."
             return nil
@@ -2343,7 +2344,7 @@ final class LocalLibrary: ObservableObject {
     func deleteImportedTrack(_ draft: AudioDeletionDraft, mode: AudioDeletionMode) {
         let track = draft.track
         guard LibraryOperationPolicy.canRestore(isImporting: isImporting, isDownloading: isDownloading, isBulkDownloading: isBulkDownloading),
-              track.stableID == nil, tracks.contains(where: { $0.id == track.id && $0.url == track.url && $0.stableID == nil }),
+              localIndex.matches(track),
               AudioDeletionPolicy.matches(draft.snapshot, folder: folder) else {
             errorMessage = "Tệp hoặc thư viện đã thay đổi, hoặc đang nhập/tải; chưa xóa. Hãy kiểm tra và xác nhận lại."
             return
@@ -2884,7 +2885,7 @@ final class LocalLibrary: ObservableObject {
     @discardableResult
     func setLocalFavorites(_ ids: [String], favorite: Bool) -> FavoriteBatchPlan {
         let plan = FavoriteBatchPolicy.apply(existing: favorites, candidates: ids,
-            available: Set(tracks.map(\.id)), favorite: favorite)
+            available: localIndex.available, favorite: favorite)
         favorites = plan.result
         UserDefaults.standard.set(Array(favorites), forKey: "onye.favorites")
         return plan
@@ -2914,6 +2915,7 @@ final class LocalLibrary: ObservableObject {
         guard track.stableID == nil else {
             errorMessage = "Không có thông tin yêu thích cho bài từ máy chủ."; return
         }
+        guard localIndex.matches(track) else { errorMessage = "Bài đã thay đổi hoặc có tên tệp trùng; không cập nhật yêu thích."; return }
         let plan = setLocalFavorites([track.id], favorite: !favorites.contains(track.id))
         if plan.unavailable > 0 || plan.overLimit > 0 { errorMessage = "Không thể cập nhật yêu thích: bài không còn trên máy hoặc đã đạt giới hạn." }
     }

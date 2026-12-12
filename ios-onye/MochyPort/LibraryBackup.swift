@@ -185,8 +185,7 @@ struct LibraryBackupView: View {
                 Button("Hủy", role: .cancel) { pending = nil }
             } message: {
                 if let backup = pending {
-                    let preview = BackupRestorePreview.make(from: backup, availableIDs: Set(library.tracks.map(\.id)))
-                    Text("Bản sao có \(preview.playlists) playlist, \(preview.favorites) yêu thích, \(preview.lyricEntries) mục lời; \(preview.missingLocalFiles) tệp được tham chiếu chưa có trên máy. " + (backup.playbackPreferences.map { "Cài đặt phát gồm âm lượng \($0.volumePercent)% và tốc độ \($0.speed)×; ứng dụng sẽ tạm dừng trước khi áp dụng. " } ?? "Bản sao không có cài đặt phát; giữ nguyên cài đặt hiện tại. ") + (backup.downloadQuotaGiB.map { "Giới hạn bản tải sẽ đặt thành " + ($0 == 0 ? "không giới hạn. " : "\($0) GiB. ") } ?? "Không có giới hạn bản tải trong bản sao; giữ mức hiện tại. ") + "Các trường tùy chọn chỉ thay thế nếu có trong bản sao; trường rỗng sẽ xóa dữ liệu tương ứng. Tệp nhạc không bị xóa.")
+                    Text(restorePreviewText(backup))
                 }
             }
             .confirmationDialog("Hoàn tác khôi phục?", isPresented: $confirmUndo, titleVisibility: .visible) {
@@ -210,4 +209,18 @@ struct LibraryBackupView: View {
                 Button("Đóng", role: .cancel) { message = nil }
             } message: { Text(message ?? "") }
     }
+    private func restorePreviewText(_ backup: LibraryBackup) -> String {
+        let preview = BackupRestorePreview.make(from: backup, availableIDs: Set(library.tracks.map(\.id)))
+        let summary = "Bản sao có \(preview.playlists) playlist, \(preview.favorites) yêu thích, \(preview.lyricEntries) mục lời; \(preview.missingLocalFiles) tệp được tham chiếu chưa có trên máy. "
+        let playback: String
+        if let preferences = backup.playbackPreferences {
+            playback = "Cài đặt phát gồm âm lượng \(preferences.volumePercent)% và tốc độ \(preferences.speed)×; ứng dụng sẽ tạm dừng trước khi áp dụng. "
+        } else { playback = "Bản sao không có cài đặt phát; giữ nguyên cài đặt hiện tại. " }
+        let quota: String
+        if let amount = backup.downloadQuotaGiB {
+            quota = "Giới hạn bản tải sẽ đặt thành " + (amount == 0 ? "không giới hạn. " : "\(amount) GiB. ")
+        } else { quota = "Không có giới hạn bản tải trong bản sao; giữ mức hiện tại. " }
+        return summary + playback + quota + "Các trường tùy chọn chỉ thay thế nếu có trong bản sao; trường rỗng sẽ xóa dữ liệu tương ứng. Tệp nhạc không bị xóa."
+    }
+
 }

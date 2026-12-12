@@ -3,6 +3,9 @@ import Foundation
 /// Chỉ thay đổi thứ tự hiển thị/phát, không sửa playlist đã lưu.
 enum PlaylistViewSort: String, CaseIterable, Identifiable {
     case custom, title, artist, album, created, plays, recent
+    static let preferenceKey = "onye.playlist.viewSort"
+    static let reversePreferenceKey = "onye.playlist.viewSortReversed"
+    static func selection(_ raw: String) -> PlaylistViewSort { PlaylistViewSort(rawValue: raw) ?? .custom }
     var id: String { rawValue }
     var label: String {
         switch self {

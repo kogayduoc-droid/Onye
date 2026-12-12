@@ -4043,10 +4043,11 @@ struct PlaylistDetailView: View {
     @State private var copyMessage: String?
     @State private var sortMessage: String?
     @State private var pendingSort: LibrarySort?
-    @State private var viewSort: PlaylistViewSort = .custom
-    @State private var viewReversed = false
+    @AppStorage(PlaylistViewSort.preferenceKey) private var viewSortName = PlaylistViewSort.custom.rawValue
+    @AppStorage(PlaylistViewSort.reversePreferenceKey) private var viewReversed = false
     @State private var query = ""
     var body: some View {
+        let viewSort = PlaylistViewSort.selection(viewSortName)
         let allTracks = library.playlistTracks(playlistID)
         let allMissing = library.missingPlaylistIDs(playlistID)
         let conflicts = (library.playlists.first { $0.id == playlistID }?.trackIDs ?? []).filter {
@@ -4061,12 +4062,12 @@ struct PlaylistDetailView: View {
         let missing = allMissing.filter { LibrarySearch.matches(needle: needle, fields: [$0]) }
         List {
             Section("Thứ tự hiển thị") {
-                Picker("Sắp xếp tạm", selection: $viewSort) {
-                    ForEach(PlaylistViewSort.allCases) { option in Text(option.label).tag(option) }
+                Picker("Sắp xếp tạm", selection: $viewSortName) {
+                    ForEach(PlaylistViewSort.allCases) { option in Text(option.label).tag(option.rawValue) }
                 }
                 if viewSort != .custom {
                     Toggle("Đảo thứ tự", isOn: $viewReversed)
-                    Text("Chỉ thay đổi danh sách đang xem và thứ tự phát từ đây, không ghi lại playlist. Kéo bị tắt; mục thiếu không được sắp cùng bài có trên máy. Đảo thứ tự cũng đảo vị trí mục thiếu metadata.")
+                    Text("Áp dụng cho các playlist trên thiết bị; chỉ thay đổi hiển thị và thứ tự phát, không sửa playlist đã lưu. Kéo bị tắt; mục thiếu không được sắp cùng bài có trên máy. Đảo thứ tự cũng đảo vị trí bài thiếu metadata.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }

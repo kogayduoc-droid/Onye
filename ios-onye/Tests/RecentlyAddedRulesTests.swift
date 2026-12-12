@@ -38,4 +38,15 @@ final class RecentlyAddedRulesTests: XCTestCase {
         XCTAssertEqual(input.sorted(by: RecentlyAddedRules.less), [.future, .today, .yesterday, .lastWeek, .month(2025, 2), .month(2024, 12), .unknown])
         XCTAssertFalse(RecentlyAddedRules.less(.today, .today))
     }
+    func testBucketFiltersAreExclusiveAndAllKeepsUnknownAndFuture() {
+        let buckets: [RecentlyAddedBucket] = [.today, .yesterday, .thisWeek, .lastWeek, .month(2025, 12), .future, .unknown]
+        for bucket in buckets {
+            XCTAssertTrue(RecentlyAddedFilter.all.includes(bucket))
+            XCTAssertEqual(RecentlyAddedFilter.allCases.filter { $0 != .all && $0.includes(bucket) }.count, 1)
+        }
+        XCTAssertTrue(RecentlyAddedFilter.older.includes(.month(2026, 1)))
+        XCTAssertFalse(RecentlyAddedFilter.thisWeek.includes(.yesterday))
+        XCTAssertFalse(RecentlyAddedFilter.older.includes(.unknown))
+    }
+
 }

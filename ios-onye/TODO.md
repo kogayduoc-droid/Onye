@@ -99,3 +99,5 @@ Kế hoạch theo chặng và cách tính tiến độ chính: `../CHECKLIST.md`
 
 - [x] Port phần duyệt playlist theo thứ tự tạm, tùy chọn đảo và chặn kéo khi không ở thứ tự lưu; thêm XCTest. Không làm thay đổi thứ tự playlist đã lưu; khác ngày thêm và tổng thời gian nghe Android.
 - [ ] Kiểm tra trên iOS: thao tác kéo, tìm, phát, xóa khi đang sắp xếp tạm; đối chiếu thêm sắp xếp theo tổng thời gian nghe và MixIt Android.
+
+- [x] Ghi nhớ thứ tự xem playlist trên thiết bị; thêm lọc nhóm ngày và phát/thêm hàng đợi theo nhóm nhạc mới; có XCTest, cần thử iPhone và đối chiếu dữ liệu ngày nhập Android.

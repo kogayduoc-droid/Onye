@@ -28,4 +28,12 @@ final class PlaylistViewSortTests: XCTestCase {
         XCTAssertFalse(PlaylistViewSortRules.canDrag(locked: false, searching: true, order: .custom))
         XCTAssertFalse(PlaylistViewSortRules.canDrag(locked: true, searching: false, order: .custom))
     }
+    func testPersistedSortFallsBackSafely() {
+        for value in PlaylistViewSort.allCases {
+            XCTAssertEqual(PlaylistViewSort.selection(value.rawValue), value)
+        }
+        XCTAssertEqual(PlaylistViewSort.selection("unexpected"), .custom)
+        XCTAssertEqual(PlaylistViewSort.selection(""), .custom)
+    }
+
 }

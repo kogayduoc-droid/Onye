@@ -1,6 +1,7 @@
 # STATUS — Onye iOS
 
 ## Đang ở đâu
+- Port tiếp phần duyệt thư viện: nhạc mới thêm có lọc nhóm ngày, phát/xáo trộn hoặc thêm hàng đợi từng nhóm; lựa chọn sắp xếp playlist được nhớ giữa các playlist mà không thay đổi dữ liệu. Ngày dùng mốc tạo tệp, không phải ngày nhập Android. Hai XCTest mới cần chạy trên Simulator.
 - Sắp xếp tạm playlist tại commit `b2c9b0c`: [build simulator và bước XCTest thành công](https://github.com/kogayduoc-droid/Onye/actions/runs/48979306590), [IPA unsigned thành công](https://github.com/kogayduoc-droid/Onye/actions/runs/48980324808). Chưa thử trên thiết bị thật; số test chi tiết không truy cập được từ sandbox.
 - Bổ sung chế độ sắp xếp tạm khi duyệt playlist local theo tên, nghệ sĩ, album, ngày tạo tệp, số lượt nghe hoặc nghe gần nhất; có đảo thứ tự, phát theo danh sách đang hiện, không thay đổi playlist đã lưu và khóa kéo khi sắp xếp tạm. Khác ngày thêm/tổng thời gian nghe Android; cần thử thực tế.
 - IPA unsigned cập nhật cho commit `b31fa13` đã build, kiểm tra và upload thành công: [run 48978076231](https://github.com/kogayduoc-droid/Onye/actions/runs/48978076231), artifact hết hạn 19/12/2026. Chưa ký hoặc thử trên thiết bị thật.

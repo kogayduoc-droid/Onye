@@ -12,11 +12,13 @@ struct RecentlyAddedView: View {
     @State private var query = ""
     @State private var onlyFavorites = false
     @State private var onlyDownloaded = false
+    @State private var dateFilter: RecentlyAddedFilter = .all
 
     var body: some View {
-        let songs = library.filteredTracks(query: query, favoritesOnly: onlyFavorites, downloadedOnly: onlyDownloaded, sort: .createdDate)
         let now = Date()
         let calendar = RecentlyAddedRules.calendar()
+        let songs = library.filteredTracks(query: query, favoritesOnly: onlyFavorites, downloadedOnly: onlyDownloaded, sort: .createdDate)
+            .filter { library.localIndex.matches($0) && dateFilter.includes(RecentlyAddedRules.bucket($0.fileCreatedAt, now: now, calendar: calendar)) }
         let grouped = Dictionary(grouping: songs) { RecentlyAddedRules.bucket($0.fileCreatedAt, now: now, calendar: calendar) }
         let sections = grouped.keys.sorted(by: RecentlyAddedRules.less).map { AddedSection(id: $0, tracks: grouped[$0] ?? []) }
         let ordered = sections.flatMap(\.tracks)
@@ -25,6 +27,9 @@ struct RecentlyAddedView: View {
                 Section {
                     Text("Nhóm theo ngày tạo bản sao tệp mà hệ thống cung cấp, không phải thời điểm thêm chính xác. Nhập lại, khôi phục hoặc đổi đồng hồ có thể làm ngày khác đi; bài không rõ ngày vẫn hiển thị.")
                         .font(.footnote).foregroundStyle(.secondary)
+                    Picker("Nhóm ngày", selection: $dateFilter) {
+                        ForEach(RecentlyAddedFilter.allCases) { Text($0.label).tag($0) }
+                    }
                     Toggle("Chỉ hiện yêu thích", isOn: $onlyFavorites)
                     Toggle("Chỉ hiện bản tải được nhận diện", isOn: $onlyDownloaded)
                     if !ordered.isEmpty { CollectionPlaybackControls(tracks: ordered) }
@@ -33,6 +38,7 @@ struct RecentlyAddedView: View {
                 if ordered.isEmpty { Text(library.tracks.isEmpty ? "Chưa có bài trên máy." : "Không tìm thấy bài phù hợp.").foregroundStyle(.secondary) }
                 ForEach(sections) { section in
                     Section(RecentlyAddedRules.title(section.id)) {
+                        CollectionPlaybackControls(tracks: section.tracks)
                         ForEach(section.tracks) { track in
                             Button { library.play(track, in: ordered); dismiss() } label: {
                                 HStack(spacing: 12) {

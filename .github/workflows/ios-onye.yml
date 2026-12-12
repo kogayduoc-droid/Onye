@@ -43,6 +43,25 @@ jobs:
             -destination 'platform=iOS Simulator,id=${{ steps.simulator.outputs.id }}' \
             -resultBundlePath "$RUNNER_TEMP/OnyeTests.xcresult" CODE_SIGNING_ALLOWED=NO \
             2>&1 | tee "$RUNNER_TEMP/Onye-xcodebuild.log"
+      - name: Annotate compiler and XCTest failures
+        if: failure()
+        run: |
+          python3 - "$RUNNER_TEMP/Onye-xcodebuild.log" <<'PY'
+          import pathlib, re, sys
+          log = pathlib.Path(sys.argv[1])
+          if not log.exists():
+              sys.exit(0)
+          seen = set()
+          for line in log.open(errors='replace'):
+              match = re.search(r'/ios-onye/((?:MochyPort|Tests)/[\w.-]+\.swift):(\d+)(?::\d+)?: (?:fatal )?error: (.*)', line)
+              if not match or match.groups() in seen:
+                  continue
+              seen.add(match.groups())
+              path, number, message = match.groups()
+              print(f'::error file=ios-onye/{path},line={number}::{message[:500].replace("%", "%25")}')
+              if len(seen) >= 10:
+                  break
+          PY
       - name: Save build diagnostics
         if: always()
         uses: actions/upload-artifact@v4

@@ -30,9 +30,7 @@ struct SubsonicLyricsEnvelope: Decodable {
                   source.value == item.value.trimmingCharacters(in: .whitespaces),
                   let cues = source.cue, !cues.isEmpty, cues.count <= 256,
                   cues.compactMap(\.value).joined() == source.value,
-                  !source.value.contains("<"), !source.value.contains("
-"), !source.value.contains("
-") else { return nil }
+                  !source.value.contains("<"), !source.value.contains(where: { $0.isNewline }) else { return nil }
             var result = ""
             var previous = lineMilliseconds
             for cue in cues {
@@ -48,7 +46,7 @@ struct SubsonicLyricsEnvelope: Decodable {
 
         func prepare() -> ImportedLyrics? {
             guard !line.isEmpty, line.count <= LRCParser.maximumLines,
-                  line.allSatisfy({ $0.value.utf8.count <= LRCParser.maximumLineBytes && !$0.value.contains("\n") && !$0.value.contains("\r") }) else { return nil }
+                  line.allSatisfy({ $0.value.utf8.count <= LRCParser.maximumLineBytes && !$0.value.contains(where: { $0.isNewline }) }) else { return nil }
             if !synced {
                 return try? LyricsImport.prepare(Data(line.map(\.value).joined(separator: "\n").utf8), fileExtension: "txt")
             }

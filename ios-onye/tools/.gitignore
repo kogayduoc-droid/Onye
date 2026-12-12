@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+!tests/*.py
+!checklist_progress.py
+!preflight.py
+!check_swift_syntax.py
+!check_ipa.py

@@ -1,0 +1,38 @@
+name: Onye
+options:
+  deploymentTarget:
+    iOS: '16.0'
+targets:
+  Onye:
+    type: application
+    platform: iOS
+    sources:
+      - MochyPort
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.example.onye
+        SWIFT_VERSION: '5.0'
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: Info.plist
+
+  OnyeTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests
+    dependencies:
+      - target: Onye
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.example.onye.tests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: '5.0'
+schemes:
+  Onye:
+    build:
+      targets:
+        Onye: all
+        OnyeTests: [test]
+    test:
+      targets:
+        - OnyeTests

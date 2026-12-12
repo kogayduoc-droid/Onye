@@ -75,8 +75,9 @@ struct LibraryBackupView: View {
     @State private var exportingRaw = false
     @State private var rawDocument = RawStorageArchiveDocument(data: Data())
 
-    var body: some View {
-        NavigationStack {
+    var body: some View { NavigationStack { restoreContent } }
+
+    private var backupForm: some View {
             Form {
                 Section("Sao lưu dữ liệu") {
                     Text("Gồm playlist, các phiên đặt tên, danh sách động đã lưu, giới hạn dung lượng bản tải, một số cài đặt phát, vị trí podcast, yêu thích, lịch sử, thống kê lượt nghe và thời điểm ghi lượt nghe gần nhất, thông tin tùy chỉnh, dấu vị trí, bài tải và lời đã lưu. Không gồm tệp nhạc, mật khẩu, token hay hàng đợi máy chủ.")
@@ -118,6 +119,10 @@ struct LibraryBackupView: View {
             }
             .navigationTitle("Sao lưu thư viện")
             .toolbar { Button("Đóng") { dismiss() } }
+    }
+
+    private var exportContent: some View {
+        backupForm
             .sheet(isPresented: $showWebDAV, onDismiss: {
                 if let backup = webDAVBackup { webDAVBackup = nil; pending = backup }
             }) { WebDAVBackupView(downloadedBackup: $webDAVBackup).environmentObject(library) }
@@ -152,6 +157,10 @@ struct LibraryBackupView: View {
                     }
                 } catch { message = "Không thể chọn bản sao lưu." }
             }
+    }
+
+    private var restoreContent: some View {
+        exportContent
             .confirmationDialog("Thay thế dữ liệu hiện tại?", isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }), titleVisibility: .visible) {
                 if let backup = pending {
                     Button("Khôi phục và thay thế", role: .destructive) {
@@ -200,6 +209,5 @@ struct LibraryBackupView: View {
             .alert("Sao lưu thư viện", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
                 Button("Đóng", role: .cancel) { message = nil }
             } message: { Text(message ?? "") }
-        }
     }
 }

@@ -32,6 +32,14 @@ final class SubsonicEnhancedLyricsTests: XCTestCase {
     private func entry(_ json: String) throws -> SubsonicLyricsEnvelope.Entry {
         try JSONDecoder().decode(SubsonicLyricsEnvelope.Entry.self, from: Data(json.utf8))
     }
+    func testRejectsEmbeddedLineBreaks() throws {
+        for separator in [#"\n"#, #"\r"#, #"\r\n"#, #"\u2028"#] {
+            for synced in [true, false] {
+                let json = #"{"lang":"vi","synced":\#(synced),"line":[{"start":1000,"value":"Xin\#(separator)chào"}]}"#
+                XCTAssertNil(try entry(json).prepare())
+            }
+        }
+    }
     func testCompleteCueSequenceConvertsToEnhancedLRC() throws {
         let json = #"{"kind":"main","lang":"vi","synced":true,"offset":100,"line":[{"start":1000,"value":"Xin chào"}],"cueLine":[{"index":0,"value":"Xin chào","cue":[{"start":1000,"value":"Xin "},{"start":1500,"value":"chào"}]}]}"#
         let value = try entry(json)

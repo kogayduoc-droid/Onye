@@ -1,17 +1,23 @@
 # STATUS — Onye iOS
 
 ## Đang ở đâu
-- 12/12/2026, sau tích hợp: bổ sung chỉ mục bài cục bộ khi thay danh sách, lọc ID trùng khi phát, tra dấu/tìm kiếm, xử lý playlist, kiểm tra lại hàng đợi khi xác nhận phiên tự động. Không đổi định dạng lưu. Xem cuối README. Đã thêm 6 XCTest chưa chạy.
-- Lần kiểm tra mới nhất: preflight đạt, 332 tệp Swift qua tree-sitter, 19 test công cụ đạt và 6 bỏ qua vì thiếu Ruby. Chưa có Xcode, chưa xác minh hành vi trên iOS. 11/81 ô checklist.
-- Nền SwiftUI/AVFoundation đang phát triển, chưa phải port hoàn chỉnh; chưa có IPA, chưa build/XCTest hay thử thiết bị. Người dùng cho phép tự quyết; chọn build thử sớm bằng UI tạm, kiểm tra lại sau khi UI hoàn thành. Hai workflow chạy thủ công, không tự chạy khi push/PR.
+- Sắp xếp tạm playlist tại commit `b2c9b0c`: [build simulator và bước XCTest thành công](https://github.com/kogayduoc-droid/Onye/actions/runs/48979306590), [IPA unsigned thành công](https://github.com/kogayduoc-droid/Onye/actions/runs/48980324808). Chưa thử trên thiết bị thật; số test chi tiết không truy cập được từ sandbox.
+- Bổ sung chế độ sắp xếp tạm khi duyệt playlist local theo tên, nghệ sĩ, album, ngày tạo tệp, số lượt nghe hoặc nghe gần nhất; có đảo thứ tự, phát theo danh sách đang hiện, không thay đổi playlist đã lưu và khóa kéo khi sắp xếp tạm. Khác ngày thêm/tổng thời gian nghe Android; cần thử thực tế.
+- IPA unsigned cập nhật cho commit `b31fa13` đã build, kiểm tra và upload thành công: [run 48978076231](https://github.com/kogayduoc-droid/Onye/actions/runs/48978076231), artifact hết hạn 19/12/2026. Chưa ký hoặc thử trên thiết bị thật.
+- Bổ sung bảo vệ ID cục bộ mơ hồ cho xóa/chia sẻ tệp, ảnh bìa, metadata, yêu thích, lời nhúng, lịch sử và thao tác hàng loạt. Metadata đọc nền chỉ được ghi nếu ID vẫn duy nhất và URL còn khớp; không chứng minh nội dung tệp không đổi. Các thao tác dọn liên kết thiếu vẫn giữ ID trùng. Build simulator và bước XCTest đã đạt trên commit `b31fa13`: [run 48977187128](https://github.com/kogayduoc-droid/Onye/actions/runs/48977187128). Không có số test chi tiết do sandbox không tải được log artifact.
+- 12/12/2026: [GitHub Actions run 48975946967](https://github.com/kogayduoc-droid/Onye/actions/runs/48975946967) trên commit `ac6f90b` build Release iphoneos unsigned, đóng gói IPA, kiểm tra ZIP và `check_ipa.py`, tạo checksum và tải artifact thành công. Artifact `Onye-unsigned-device-package` hết hạn 19/12/2026. Chưa tải được artifact trong sandbox, chưa ký hoặc thử cài trên thiết bị.
+- 12/12/2026: [GitHub Actions run 48974069837](https://github.com/kogayduoc-droid/Onye/actions/runs/48974069837) thành công: XcodeGen, simulator build và bước XCTest trên commit `da5be54` của nhánh làm việc. Các sửa lỗi đang ở PR #2, chưa gộp vào main. Không có số lượng test chi tiết do log artifact không truy cập được từ sandbox; cần thử thiết bị thật và UI cuối.
+- 12/12/2026, sau tích hợp: bổ sung chỉ mục bài cục bộ khi thay danh sách, lọc ID trùng khi phát, tra dấu/tìm kiếm, xử lý playlist, kiểm tra lại hàng đợi khi xác nhận phiên tự động. Không đổi định dạng lưu. Đã thêm 6 XCTest trong scheme kiểm thử.
+- Lần kiểm tra mới nhất: preflight đạt, 332 tệp Swift qua tree-sitter, 19 test công cụ đạt và 6 bỏ qua vì thiếu Ruby. Môi trường cục bộ không có Xcode; xem kết quả GitHub bên dưới. 15/81 ô checklist.
+- Nền SwiftUI/AVFoundation đang phát triển, chưa phải port hoàn chỉnh; đã có IPA unsigned, chưa ký hoặc thử trên thiết bị thật. Người dùng cho phép tự quyết; chọn build thử sớm bằng UI tạm, kiểm tra lại sau khi UI hoàn thành. Hai workflow chạy thủ công, không tự chạy khi push/PR.
 - 12/12/2026: đã tích hợp `Onye-GitHub-build.zip` từ `Onye-chuyen-chat.zip` vào cây làm việc `kogayduoc-droid/Onye`, nhánh `arena/7cc87adc-onye` (nền `9c90c46`). Ba SHA-256 khớp bàn giao; `LICENSE` trùng; `git apply --reverse --check` khớp trước khi sửa. Không áp thêm patch.
-- Đã bổ sung khai báo API, mô tả mạng nội bộ, xoay iPad và kiểm tra IPA sau đóng gói (xem CHANG_2_AUDIT.md). Preflight đạt, tree-sitter 331 tệp Swift đạt, YAML và Bash `bash -n` đạt, `git diff --cached --check` bằng index tạm đạt. 19/25 test công cụ đạt; 6 ca cần Ruby bị bỏ qua do thiếu Ruby. Chưa thử IPA thật.
+- Đã bổ sung khai báo API, mô tả mạng nội bộ, xoay iPad và kiểm tra IPA sau đóng gói. Preflight đạt, tree-sitter 331 tệp Swift đạt, YAML và Bash `bash -n` đạt, `git diff --cached --check` bằng index tạm đạt. 19/25 test công cụ đạt; 6 ca cần Ruby bị bỏ qua do thiếu Ruby. Kiểm tra IPA unsigned đã chạy trên GitHub Actions; chưa thử cài.
 - Xóa chỉ tệp vẫn giữ nhiều tham chiếu theo tên tệp; tệp cùng tên khác nội dung có thể nhận dữ liệu cũ. So sánh thống kê không phát hiện mọi thay đổi và không nguyên tử. Xem README để biết giới hạn.
 
 ## Cách kiểm tra
 - Tại `ios-onye`: `python3 tools/checklist_progress.py`, `ruby tools/check_build_contract.rb`, `python3 -B -m unittest discover -s tools/tests -p 'test_*.py' -v`, `python3 tools/preflight.py` và `python3 tools/check_swift_syntax.py` (tree-sitter cần được cài); chỉ kiểm tra đầu vào và cú pháp, không typecheck/build.
-- Trên macOS có Xcode/XcodeGen: `xcodegen generate`, rồi `xcodebuild test -project Onye.xcodeproj -scheme Onye -destination 'platform=iOS Simulator,id=<UDID>' CODE_SIGNING_ALLOWED=NO`; hoặc chạy workflow `Onye iOS build and tests` trên GitHub. Xem `GITHUB_BUILD.md` để xuất IPA chưa ký và ký phù hợp.
-- Hai workflow iOS cần có trên nhánh mặc định trước khi chạy thủ công. Chưa có kết quả build iOS.
+- Trên macOS có Xcode/XcodeGen: `xcodegen generate`, rồi `xcodebuild test -project Onye.xcodeproj -scheme Onye -destination 'platform=iOS Simulator,id=<UDID>' CODE_SIGNING_ALLOWED=NO`; hoặc chạy workflow `Onye iOS build and tests` trên GitHub. Xem README để xuất IPA chưa ký và ký phù hợp.
+- Workflow simulator đã chạy thành công trên nhánh làm việc; workflow cần có trên nhánh mặc định để dispatch.
 
 ## Giả định và quyết định
 - Lịch sử nhóm theo ngày địa phương, bộ lọc ngắn bao gồm hôm nay và không gồm ngày tương lai; không gộp các lượt cùng bài như Android. CSV là ảnh chụp có xác nhận, tên tệp + giờ UTC, không mã hóa, không phải backup và không tự cập nhật khi lịch sử đổi. Chưa kiểm tra Files/iOS.
@@ -24,7 +30,7 @@
 - Người dùng muốn mỗi lượt làm mốc lớn gồm rất nhiều mốc nhỏ, có thể chạy lâu; tiếp tục bằng `T`, chủ động gộp mã, kiểm tra, sửa lỗi và tài liệu, không thay stack, không tạo web thay thế, không tự đưa mã lên GitHub/Drive.
 - Khi thống kê tác động xóa không khả dụng, từ chối xóa tệp kèm dữ liệu nhưng vẫn cho chọn chỉ xóa tệp; việc đối chiếu tổng hợp không đảm bảo dữ liệu không đổi.
 - So khớp tên tệp theo hướng thận trọng (bỏ qua hoa/thường và chuẩn Unicode): có thể giữ nhầm tham chiếu thiếu nhưng tránh gỡ nhầm khi thư viện cũ.
-- Không chạy nhập và tải chồng lấn; gọi tải từng bài trong phiên tải lô vẫn được phép. Tệp tạm tạo độc quyền; nguồn mở với O_NOFOLLOW/O_NONBLOCK và kiểm tra fstat/định danh nếu có, chưa build iOS. O_NOFOLLOW chỉ bảo vệ thành phần cuối, metadata không chứng minh nội dung không đổi, kiểm tra/di chuyển không nguyên tử và provider có thể có hạn chế.
+- Không chạy nhập và tải chồng lấn; gọi tải từng bài trong phiên tải lô vẫn được phép. Tệp tạm tạo độc quyền; nguồn mở với O_NOFOLLOW/O_NONBLOCK và kiểm tra fstat/định danh nếu có. O_NOFOLLOW chỉ bảo vệ thành phần cuối, metadata không chứng minh nội dung không đổi, kiểm tra/di chuyển không nguyên tử và provider có thể có hạn chế.
 - Seek bookmark/A–B hết hạn sẽ tạm dừng thay vì tự phát, A–B bị tắt; timeout 15 giây có thể trễ trong nền và chưa được xác thực AVPlayer.
 - Chỉ tự phát sau gián đoạn nếu hệ thống cho phép và ý định phát chưa bị hủy; khi audio session kích hoạt lỗi hoặc media reset thì giữ tạm dừng. Cần thử thông báo thực tế trên thiết bị.
 - Nhạc mới dùng ngày tạo tệp do filesystem cung cấp, không phải thời điểm thêm Android; không tạo dữ liệu giả khi thiếu, mở lại màn để cập nhật ngày/múi giờ.
@@ -42,10 +48,10 @@
 
 ## Chặn và giới hạn
 - Môi trường hiện tại thiếu Swift/Xcode/iOS SDK; chưa thể typecheck, build hoặc chạy XCTest/iOS. Tree-sitter không chứng minh tương thích Swift hoặc iOS SDK.
-- Workflow GitHub chưa chạy; không có bằng chứng tính năng iOS hoạt động. Cần đặc biệt kiểm tra xóa, import, metadata và phát trên thiết bị.
+- Build và XCTest simulator thành công không chứng minh toàn bộ tính năng iOS hoạt động. Cần đặc biệt kiểm tra xóa, import, metadata và phát trên thiết bị.
 - Thao tác nhập, dọn tệp tạm, xóa tệp/metadata, gỡ tham chiếu và relink không phải giao dịch; có thể xảy ra thay đổi đồng thời hoặc dọn không đầy đủ. Tệp tạm thiếu device/inode không đủ điều kiện để liệt kê/xóa; so sánh vẫn không phát hiện sửa giữ nguyên thuộc tính, tái sử dụng inode hay đổi sau khi kiểm tra. Không xóa dữ liệu thực để kiểm thử.
 - Đã smoke-test O_EXCL, O_NOFOLLOW và O_NONBLOCK với tệp/symlink/FIFO bằng Python trên filesystem Linux; không kiểm chứng mã Swift/Darwin hay iOS.
 
 ## Bước tiếp theo
-- Để chạy thủ công trên GitHub, cần workflow có trên nhánh mặc định trước (xem `GITHUB_BUILD.md`), hoặc dùng Xcode trên Mac. Chạy simulator trước, thiết bị unsigned sau.
+- Để chạy thủ công trên GitHub, cần workflow có trên nhánh mặc định trước (xem README), hoặc dùng Xcode trên Mac. Đã chạy simulator và đóng gói thiết bị unsigned trên nhánh làm việc; cần kiểm thử thiết bị thật sau khi ký phù hợp.
 - Chạy thử workflow sau khi mã có trên GitHub; sau UI cuối kiểm tra lại cấu hình/thiết bị. Tiếp tục Chặng 3 và Chặng 7; cần kiểm tra lịch sử sự kiện thực tế trên iOS và đánh giá mức tương đương Android. Tiếp tục các phần code/kiểm tra khả thi thuộc các chặng khác, không đánh dấu build/XCTest khi chưa có bằng chứng. Nếu bị chặn, tiếp tục việc có thể làm tại các chặng sau và giữ mục build chưa đánh dấu.

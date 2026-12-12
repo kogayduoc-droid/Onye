@@ -159,9 +159,9 @@ struct TrackOverrideEditor: View {
                             }.value
                             guard library.setCoverOverride(thumbnail, for: track) else { error = "Không thể lưu ảnh; bài có thể không còn trên máy."; return }
                         } catch BoundedFileReader.Failure.tooLarge { error = "Ảnh lớn hơn giới hạn 8 MB." }
-                        catch { error = "Không thể đọc ảnh hoặc định dạng ảnh không được hỗ trợ." }
+                        catch { self.error = "Không thể đọc ảnh hoặc định dạng ảnh không được hỗ trợ." }
                     }
-                } catch { error = "Không thể chọn ảnh." }
+                } catch { self.error = "Không thể chọn ảnh." }
             }
             .fileExporter(isPresented: $exportingCover, document: exportCoverDocument, contentType: .jpeg, defaultFilename: "Onye-cover.jpg") { result in
                 if case .failure = result { error = "Không thể xuất ảnh bìa." }

@@ -15,7 +15,7 @@ final class WebDAVPutTransfer: NSObject, URLSessionDataDelegate, @unchecked Send
 
     func start(_ request: URLRequest) async throws {
         try await withTaskCancellationHandler(operation: {
-            try await withCheckedThrowingContinuation { continuation in
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
                 lock.lock()
                 guard !started, let url = request.url, url.scheme?.lowercased() == "https", url.host != nil,
                       request.httpMethod == "PUT", let body = request.httpBody, !body.isEmpty,

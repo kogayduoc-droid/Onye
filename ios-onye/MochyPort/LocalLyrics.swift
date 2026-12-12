@@ -285,15 +285,14 @@ struct LocalLyricsView: View {
 
     @MainActor
     private func searchEmbeddedLyrics() async {
-        guard !isSearching, let track = library.current, track.stableID == nil,
-              library.tracks.contains(where: { $0.id == track.id }) else { return }
+        guard !isSearching, let track = library.current, library.localIndex.matches(track) else { return }
         let original = UserDefaults.standard.string(forKey: storageKey(track.id))
         isSearching = true
         defer { isSearching = false }
         do {
             let results = try await Task.detached(priority: .userInitiated) { try EmbeddedLyricsReader.read(track.url) }.value
-            guard library.current?.id == track.id, library.current?.stableID == nil,
-                  library.tracks.contains(where: { $0.id == track.id }) else { message = "Bài đã đổi hoặc bị xóa; hãy thử lại."; return }
+            guard library.current?.url == track.url, library.current?.id == track.id,
+                  library.localIndex.matches(track) else { message = "Bài đã đổi hoặc bị xóa; hãy thử lại."; return }
             guard !results.isEmpty else { message = "Không thấy lời nhúng hợp lệ trong các tag được hỗ trợ."; return }
             embeddedOriginal = original
             embeddedTrackID = track.id

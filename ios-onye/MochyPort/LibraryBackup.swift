@@ -75,8 +75,9 @@ struct LibraryBackupView: View {
     @State private var exportingRaw = false
     @State private var rawDocument = RawStorageArchiveDocument(data: Data())
 
-    var body: some View {
-        NavigationStack {
+    var body: some View { NavigationStack { restoreContent } }
+
+    private var backupForm: some View {
             Form {
                 Section("Sao lưu dữ liệu") {
                     Text("Gồm playlist, các phiên đặt tên, danh sách động đã lưu, giới hạn dung lượng bản tải, một số cài đặt phát, vị trí podcast, yêu thích, lịch sử, thống kê lượt nghe và thời điểm ghi lượt nghe gần nhất, thông tin tùy chỉnh, dấu vị trí, bài tải và lời đã lưu. Không gồm tệp nhạc, mật khẩu, token hay hàng đợi máy chủ.")
@@ -118,6 +119,10 @@ struct LibraryBackupView: View {
             }
             .navigationTitle("Sao lưu thư viện")
             .toolbar { Button("Đóng") { dismiss() } }
+    }
+
+    private var exportContent: some View {
+        backupForm
             .sheet(isPresented: $showWebDAV, onDismiss: {
                 if let backup = webDAVBackup { webDAVBackup = nil; pending = backup }
             }) { WebDAVBackupView(downloadedBackup: $webDAVBackup).environmentObject(library) }
@@ -152,6 +157,10 @@ struct LibraryBackupView: View {
                     }
                 } catch { message = "Không thể chọn bản sao lưu." }
             }
+    }
+
+    private var restoreContent: some View {
+        exportContent
             .confirmationDialog("Thay thế dữ liệu hiện tại?", isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }), titleVisibility: .visible) {
                 if let backup = pending {
                     Button("Khôi phục và thay thế", role: .destructive) {
@@ -176,8 +185,7 @@ struct LibraryBackupView: View {
                 Button("Hủy", role: .cancel) { pending = nil }
             } message: {
                 if let backup = pending {
-                    let preview = BackupRestorePreview.make(from: backup, availableIDs: Set(library.tracks.map(\.id)))
-                    Text("Bản sao có \(preview.playlists) playlist, \(preview.favorites) yêu thích, \(preview.lyricEntries) mục lời; \(preview.missingLocalFiles) tệp được tham chiếu chưa có trên máy. " + (backup.playbackPreferences.map { "Cài đặt phát gồm âm lượng \($0.volumePercent)% và tốc độ \($0.speed)×; ứng dụng sẽ tạm dừng trước khi áp dụng. " } ?? "Bản sao không có cài đặt phát; giữ nguyên cài đặt hiện tại. ") + (backup.downloadQuotaGiB.map { "Giới hạn bản tải sẽ đặt thành " + ($0 == 0 ? "không giới hạn. " : "\($0) GiB. ") } ?? "Không có giới hạn bản tải trong bản sao; giữ mức hiện tại. ") + "Các trường tùy chọn chỉ thay thế nếu có trong bản sao; trường rỗng sẽ xóa dữ liệu tương ứng. Tệp nhạc không bị xóa.")
+                    Text(restorePreviewText(backup))
                 }
             }
             .confirmationDialog("Hoàn tác khôi phục?", isPresented: $confirmUndo, titleVisibility: .visible) {
@@ -200,6 +208,19 @@ struct LibraryBackupView: View {
             .alert("Sao lưu thư viện", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
                 Button("Đóng", role: .cancel) { message = nil }
             } message: { Text(message ?? "") }
-        }
     }
+    private func restorePreviewText(_ backup: LibraryBackup) -> String {
+        let preview = BackupRestorePreview.make(from: backup, availableIDs: Set(library.tracks.map(\.id)))
+        let summary = "Bản sao có \(preview.playlists) playlist, \(preview.favorites) yêu thích, \(preview.lyricEntries) mục lời; \(preview.missingLocalFiles) tệp được tham chiếu chưa có trên máy. "
+        let playback: String
+        if let preferences = backup.playbackPreferences {
+            playback = "Cài đặt phát gồm âm lượng \(preferences.volumePercent)% và tốc độ \(preferences.speed)×; ứng dụng sẽ tạm dừng trước khi áp dụng. "
+        } else { playback = "Bản sao không có cài đặt phát; giữ nguyên cài đặt hiện tại. " }
+        let quota: String
+        if let amount = backup.downloadQuotaGiB {
+            quota = "Giới hạn bản tải sẽ đặt thành " + (amount == 0 ? "không giới hạn. " : "\(amount) GiB. ")
+        } else { quota = "Không có giới hạn bản tải trong bản sao; giữ mức hiện tại. " }
+        return summary + playback + quota + "Các trường tùy chọn chỉ thay thế nếu có trong bản sao; trường rỗng sẽ xóa dữ liệu tương ứng. Tệp nhạc không bị xóa."
+    }
+
 }

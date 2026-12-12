@@ -6,8 +6,7 @@ Kế hoạch theo chặng và cách tính tiến độ chính: `../CHECKLIST.md`
   - Tiêu chí: SPEC.md, TODO.md, STATUS.md trong ios-onye, ghi rõ giới hạn và cách kiểm tra.
 - [x] Tăng an toàn xác nhận xóa tệp và dữ liệu liên quan.
   - Tiêu chí: từ chối lựa chọn xóa kèm dữ liệu nếu thống kê ảnh hưởng thay đổi hoặc không thống kê được; bổ sung XCTest logic và tài liệu. Đã kiểm tra cú pháp/preflight, chưa chạy XCTest.
-- [ ] Xác minh build simulator và XCTest toàn bộ.
-  - Tiêu chí: workflow `.github/workflows/ios-onye.yml` chạy thành công trên Xcode, xử lý mọi lỗi build/test và lưu log. Bị chặn: môi trường hiện tại không có Xcode/iOS SDK, chưa có kết quả GitHub Actions.
+- [x] Xác minh build simulator và bước XCTest bằng GitHub Actions (run `48977187128`); cần tiếp tục chạy lại sau các thay đổi. Chưa xác minh hành vi trên thiết bị thật.
 - [x] Củng cố gỡ mục playlist thiếu và relink khi thư viện chưa reload.
   - Tiêu chí: kiểm tra tên trong thư mục lúc xác nhận, snapshot tệp thay thế, từ chối khi đang nhập/tải; bổ sung XCTest và tài liệu. Chưa chạy XCTest/iOS.
 - [x] Củng cố luồng mở bookmark, phiên và bảo vệ tiến độ trong khi tua.
@@ -85,7 +84,7 @@ Kế hoạch theo chặng và cách tính tiến độ chính: `../CHECKLIST.md`
 - [x] Viết tra cứu ID thận trọng cho gần đây/nghe nhiều/báo cáo, chặn queue lỗi trong các thao tác lô; thêm 5 XCTest chưa chạy.
 - [ ] Rà các luồng tạo/phát từ danh sách khác và các mã nguồn còn lại để đối chiếu ID trùng; kiểm thử trên iOS trước khi khẳng định an toàn.
 
-- [x] Rà cấu hình tĩnh Chặng 2, ghi `CHANG_2_AUDIT.md`, bổ sung kiểm tra cú pháp Bash workflow và unit test; không phải build.
+- [x] Rà cấu hình tĩnh Chặng 2, bổ sung kiểm tra cú pháp Bash workflow và unit test; không phải build.
 - [ ] Cần macOS/Xcode hoặc kết quả hai workflow GitHub, cùng UI/icon cuối, để hoàn tất Chặng 2; chờ kết quả thực tế, không đánh dấu xong.
 
 - [x] Quyết định thử workflow thủ công sớm với UI tạm theo lựa chọn người dùng; chưa có run, không đánh dấu build thành công.
@@ -97,3 +96,6 @@ Kế hoạch theo chặng và cách tính tiến độ chính: `../CHECKLIST.md`
 
 - [x] Viết `LocalTrackIndex`, áp dụng vào phát nhóm, phiên, dấu, tìm kiếm gần đây, playlist và thêm 6 XCTest trong `LocalTrackIndexTests.swift` (chưa chạy).
 - [ ] Kiểm thử trên iOS: làm mới giữa xem trước và xác nhận phiên, mở từ danh sách cũ, kéo playlist khi có ID trùng. Rà thêm luồng metadata, gộp playlist và thao tác tệp; không dùng nhạc thật để thử xóa.
+
+- [x] Port phần duyệt playlist theo thứ tự tạm, tùy chọn đảo và chặn kéo khi không ở thứ tự lưu; thêm XCTest. Không làm thay đổi thứ tự playlist đã lưu; khác ngày thêm và tổng thời gian nghe Android.
+- [ ] Kiểm tra trên iOS: thao tác kéo, tìm, phát, xóa khi đang sắp xếp tạm; đối chiếu thêm sắp xếp theo tổng thời gian nghe và MixIt Android.

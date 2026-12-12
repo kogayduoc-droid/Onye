@@ -1,0 +1,66 @@
+name: Onye iOS unsigned device package
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unsigned-device:
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ios-onye
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Check project inputs and tooling tests
+        run: |
+          python3 tools/preflight.py
+          ruby tools/check_build_contract.rb
+          python3 -B -m unittest discover -s tools/tests -p 'test_*.py' -v
+      - name: Generate project
+        run: xcodegen generate
+      - name: Build for iPhone and iPad (without signing)
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild build -project Onye.xcodeproj -scheme Onye -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/OnyeDeviceDerived" CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee "$RUNNER_TEMP/Onye-device-build.log"
+      - name: Package unsigned app
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/OnyeDeviceDerived/Build/Products/Release-iphoneos/Onye.app"
+          test -d "$APP"
+          test -f "$APP/Info.plist"
+          test -f "$APP/Onye"
+          mkdir -p "$RUNNER_TEMP/OnyePackage/Payload"
+          cp -R "$APP" "$RUNNER_TEMP/OnyePackage/Payload/Onye.app"
+          CHECK_IPA="$PWD/tools/check_ipa.py"
+          cd "$RUNNER_TEMP/OnyePackage"
+          zip -qry "$RUNNER_TEMP/Onye-unsigned.ipa" Payload
+          unzip -t "$RUNNER_TEMP/Onye-unsigned.ipa" >/dev/null
+          python3 "$CHECK_IPA" "$RUNNER_TEMP/Onye-unsigned.ipa"
+          cd "$RUNNER_TEMP"
+          shasum -a 256 Onye-unsigned.ipa > Onye-unsigned.ipa.sha256
+      - name: Upload unsigned package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Onye-unsigned-device-package
+          path: |
+            ${{ runner.temp }}/Onye-unsigned.ipa
+            ${{ runner.temp }}/Onye-unsigned.ipa.sha256
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload device build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Onye-device-build-log
+          path: ${{ runner.temp }}/Onye-device-build.log
+          if-no-files-found: warn
+          retention-days: 7

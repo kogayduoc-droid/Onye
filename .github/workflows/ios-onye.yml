@@ -1,0 +1,55 @@
+name: Onye iOS build and tests
+# Chỉ chạy thủ công; có thể dùng UI tạm để kiểm tra sớm.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ios-onye
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcodegen --version
+          xcrun simctl list runtimes
+      - name: Check project inputs and tooling tests
+        run: |
+          python3 tools/preflight.py
+          ruby tools/check_build_contract.rb
+          python3 tools/checklist_progress.py
+          python3 -B -m unittest discover -s tools/tests -p 'test_*.py' -v
+      - name: Generate project
+        run: xcodegen generate
+      - name: Select an iPhone simulator
+        id: simulator
+        shell: bash
+        run: |
+          DEVICE_ID=$(xcrun simctl list devices available -j | python3 -c 'import sys,json; d=json.load(sys.stdin); devices=[x for group in d["devices"].values() for x in group if x["name"].startswith("iPhone") and x.get("isAvailable")]; print(devices[0]["udid"] if devices else "")')
+          test -n "$DEVICE_ID"
+          echo "id=$DEVICE_ID" >> "$GITHUB_OUTPUT"
+      - name: Build and run tests (unsigned simulator)
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild test -project Onye.xcodeproj -scheme Onye \
+            -destination 'platform=iOS Simulator,id=${{ steps.simulator.outputs.id }}' \
+            -resultBundlePath "$RUNNER_TEMP/OnyeTests.xcresult" CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee "$RUNNER_TEMP/Onye-xcodebuild.log"
+      - name: Save build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: onye-ios-simulator-diagnostics
+          path: |
+            ${{ runner.temp }}/Onye-xcodebuild.log
+            ${{ runner.temp }}/OnyeTests.xcresult
+          if-no-files-found: warn
+          retention-days: 7

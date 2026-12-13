@@ -1,3 +1,5 @@
+> **Onye** is an independent, free fork of [Mochy Music](https://github.com/realidkroo/Mochy-Music) by realidkroo. The iOS port is in [ios-onye](ios-onye/README.md). The original project credits and fork requests remain below.
+
 <img width="1799" height="927" alt="Frame 420" src="https://github.com/user-attachments/assets/27c15815-ac02-4785-99b8-9dc9d7ffd4a2" />
 
 <div align="center">

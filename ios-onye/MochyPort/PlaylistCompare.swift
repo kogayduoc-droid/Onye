@@ -28,7 +28,7 @@ struct PlaylistComparePlan {
 
 enum PlaylistCompare {
     static func make(a: LocalPlaylist, b: LocalPlaylist, operation: PlaylistCompareOperation,
-                     keepMissing: Bool, available: Set<String>) -> PlaylistComparePlan? {
+                     keepMissing: Bool, available: Set<String>, ambiguous: Set<String> = []) -> PlaylistComparePlan? {
         func valid(_ ids: [String]) -> Bool {
             ids.count <= PlaylistPolicy.maximumTracks && Set(ids).count == ids.count &&
             ids.allSatisfy { !$0.isEmpty && $0.utf8.count <= PlaylistPolicy.maximumTrackIDBytes }
@@ -45,6 +45,8 @@ enum PlaylistCompare {
         case .onlyA: raw = a.trackIDs.filter { !setB.contains($0) }
         case .onlyB: raw = b.trackIDs.filter { !setA.contains($0) }
         }
+        // ID mơ hồ không phải tệp thiếu: không tự gỡ hoặc tạo tham chiếu mới cho nó.
+        guard ambiguous.isDisjoint(with: raw) else { return nil }
         let missingIDs = Set(raw.filter { !available.contains($0) })
         let missing = missingIDs.count
         let result = keepMissing ? raw : raw.filter { available.contains($0) }
@@ -55,9 +57,9 @@ enum PlaylistCompare {
                                    onlyA: onlyA, onlyB: onlyB, missing: missing, excludedMissing: keepMissing ? 0 : missing)
     }
 
-    static func stillValid(_ plan: PlaylistComparePlan, a: LocalPlaylist, b: LocalPlaylist, available: Set<String>) -> Bool {
+    static func stillValid(_ plan: PlaylistComparePlan, a: LocalPlaylist, b: LocalPlaylist, available: Set<String>, ambiguous: Set<String> = []) -> Bool {
         guard a.id == plan.sourceA, b.id == plan.sourceB, a.trackIDs == plan.beforeA, b.trackIDs == plan.beforeB,
-              let current = make(a: a, b: b, operation: plan.operation, keepMissing: plan.keepMissing, available: available) else { return false }
+              let current = make(a: a, b: b, operation: plan.operation, keepMissing: plan.keepMissing, available: available, ambiguous: ambiguous) else { return false }
         return current.result == plan.result && current.missingIDs == plan.missingIDs
     }
 }

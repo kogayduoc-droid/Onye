@@ -49,4 +49,31 @@ final class RecentlyAddedRulesTests: XCTestCase {
         XCTAssertFalse(RecentlyAddedFilter.older.includes(.unknown))
     }
 
+    func testRelativeCreationDateUsesCalendarDaysAndHandlesMissing() throws {
+        let zone = try XCTUnwrap(TimeZone(identifier: "America/Los_Angeles"))
+        let cal = RecentlyAddedRules.calendar(timeZone: zone)
+        let now = date(2026, 3, 9, hour: 1, calendar: cal)
+        XCTAssertEqual(RecentlyAddedRules.relativeCreationDate(date(2026, 3, 9, calendar: cal), now: now, calendar: cal), "Tạo hôm nay")
+        XCTAssertEqual(RecentlyAddedRules.relativeCreationDate(date(2026, 3, 8, hour: 1, calendar: cal), now: now, calendar: cal), "Tạo hôm qua")
+        XCTAssertEqual(RecentlyAddedRules.relativeCreationDate(date(2026, 3, 7, calendar: cal), now: now, calendar: cal), "Tạo 2 ngày trước")
+        XCTAssertEqual(RecentlyAddedRules.relativeCreationDate(date(2026, 3, 10, calendar: cal), now: now, calendar: cal), "Ngày tạo trong tương lai")
+        XCTAssertNil(RecentlyAddedRules.relativeCreationDate(nil, now: now, calendar: cal))
+        XCTAssertNil(RecentlyAddedRules.relativeCreationDate(Date(timeIntervalSince1970: .nan), now: now, calendar: cal))
+    }
+
+    func testRefreshOnDayOrTimeZoneChangeInEitherDirection() throws {
+        let zone = try XCTUnwrap(TimeZone(secondsFromGMT: 0))
+        let other = try XCTUnwrap(TimeZone(secondsFromGMT: 7 * 3600))
+        let cal = RecentlyAddedRules.calendar(timeZone: zone)
+        let reference = date(2026, 12, 10, hour: 12, calendar: cal)
+        func refresh(_ current: Date, _ currentZone: TimeZone = zone) -> Bool {
+            RecentlyAddedRules.needsRefresh(reference: reference, current: current,
+                                           referenceTimeZone: zone, currentTimeZone: currentZone)
+        }
+        XCTAssertFalse(refresh(date(2026, 12, 10, hour: 23, calendar: cal)))
+        XCTAssertTrue(refresh(date(2026, 12, 11, hour: 0, calendar: cal)))
+        XCTAssertTrue(refresh(date(2026, 12, 9, hour: 23, calendar: cal)))
+        XCTAssertTrue(refresh(reference, other))
+    }
+
 }

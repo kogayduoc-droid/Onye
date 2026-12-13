@@ -132,4 +132,25 @@ final class M3UCodecTests: XCTestCase {
         XCTAssertNotNil(M3UCodec.planExport(names: ["../bad", "a.mp3"], available: ["a.mp3"], scope: .available))
         XCTAssertNil(M3UCodec.planExport(names: ["a.mp3", "a.mp3"], available: ["a.mp3"], scope: .all))
     }
+    func testImportPlanSeparatesAmbiguousFromMissingWithBothOptions() throws {
+        let parsed = try XCTUnwrap(M3UCodec.parse(Data("a.mp3\nambiguous.mp3\nmissing.mp3\nb.mp3\n".utf8)))
+        for keep in [false, true] {
+            let plan = M3UCodec.plan(parsed, available: ["a.mp3", "b.mp3", "ambiguous.mp3"],
+                                     keepMissing: keep, ambiguous: ["ambiguous.mp3"])
+            XCTAssertEqual(plan.availableCount, 2)
+            XCTAssertEqual(plan.missingCount, 1)
+            XCTAssertEqual(plan.ambiguousCount, 1)
+            XCTAssertEqual(plan.included, keep ? ["a.mp3", "missing.mp3", "b.mp3"] : ["a.mp3", "b.mp3"])
+        }
+    }
+
+    func testImportPlanDetectsChangedAvailableMembersEvenWhenCountsMatch() throws {
+        let parsed = try XCTUnwrap(M3UCodec.parse(Data("a.mp3\nb.mp3\n".utf8)))
+        let first = M3UCodec.plan(parsed, available: ["a.mp3"], keepMissing: true)
+        let second = M3UCodec.plan(parsed, available: ["b.mp3"], keepMissing: true)
+        XCTAssertEqual(first.included, second.included)
+        XCTAssertEqual(first.availableCount, second.availableCount)
+        XCTAssertNotEqual(first, second)
+    }
+
 }

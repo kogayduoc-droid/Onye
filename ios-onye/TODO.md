@@ -17,6 +17,18 @@ Kế hoạch theo chặng và cách tính tiến độ chính: `../CHECKLIST.md`
   - Tiêu chí: dùng timeout giới hạn, bỏ callback cũ, tạm dừng khi lỗi, tránh chuyển bài trong khi seek và thêm XCTest quy tắc. Mã chưa build/chạy XCTest hoặc thử AVPlayer iOS.
 - [x] Củng cố logic gián đoạn, mất đầu ra, audio-session và media reset.
   - Tiêu chí: theo dõi ý định tiếp tục, không tự phát sau reset hoặc khi kích hoạt thất bại, thêm XCTest quy tắc và tài liệu. Chưa build/chạy XCTest hoặc thử trên thiết bị.
+- [x] Thêm kiểm tra tĩnh nhãn bắt buộc ở ba hàm lưu/nhập playlist quan trọng.
+  - Tree-sitter quét lời gọi trực tiếp, test cả nhãn lồng và trường hợp thiếu; chỉ là kiểm tra mục tiêu, không typecheck hay thay Xcode.
+- [x] Đồng bộ nhập CSV với thay đổi xác thực nhập M3U và nhận diện ID mơ hồ.
+  - Sửa các lời gọi nhập M3U sau khi đổi tham số; dùng cùng phương án cho CSV, từ chối kết quả đổi, bổ sung XCTest. Chưa build/XCTest/iOS.
+- [x] Rà nhập M3U theo tên và metadata khi ID thư viện mơ hồ.
+  - Phân biệt ID mơ hồ với thiếu tệp, luôn bỏ ID mơ hồ kể cả khi giữ tham chiếu thiếu, kiểm tra lại phương án đã xem và mã hóa trước khi thay playlist. Thêm XCTest chính sách, chưa build/XCTest/iOS.
+- [x] Rà lưu hàng đợi thành playlist và so sánh playlist khi có ID mơ hồ.
+  - Lưu hàng đợi kiểm tra ID/URL và phương án đang xem; so sánh từ chối ID mơ hồ trong kết quả thay vì coi là thiếu. Thêm XCTest chính sách; chưa build/XCTest/iOS.
+- [x] Chặn tạo playlist cố định nếu kết quả hoặc số lượng bỏ qua đổi sau khi bấm xác nhận.
+  - Chụp tên và phương án, đối chiếu lại trước khi ghi; thêm XCTest so sánh phương án. Chưa build/XCTest/iOS; không khóa filesystem và không chống thay đổi rồi trở lại.
+- [x] Siết đối chiếu ảnh chụp nhóm khi thêm hàng đợi và tạo playlist cố định.
+  - Giữ giới hạn 1.000 đầu vào khi thêm hàng đợi; loại ID mơ hồ hoặc URL đổi, chụp và kiểm tra URL khi tạo playlist; bổ sung XCTest. Chưa build/XCTest/iOS, không phát hiện tệp khác nội dung tại cùng URL.
 - [ ] Rà soát các luồng thao tác tệp, phát lại và khôi phục sau xóa/nhập lại.
   - Tiêu chí: kiểm thử tích hợp hoặc thiết bị về trạng thái phát, queue, playlist, metadata và phiên; sửa lỗi được chứng minh; ghi giới hạn.
 - [x] Thêm màn duyệt nhạc mới theo ngày tạo tệp, đối chiếu Recently Added Android.
@@ -53,6 +65,18 @@ Kế hoạch theo chặng và cách tính tiến độ chính: `../CHECKLIST.md`
   - Tiêu chí: ghi khi duyệt, mở lại qua getPlaylists/getPlaylist, kiểm tra ID nếu server trả, từ chối mơ hồ/vượt giới hạn và bổ sung XCTest. Chưa build/XCTest/iOS/server.
 - [x] Củng cố xem trước/hoàn tác nhóm hàng đợi chống trạng thái đổi rồi quay lại.
   - Tiêu chí: token phiên khi queue/current/shuffle đổi, kiểm tra tại lớp áp dụng và hoàn tác, không khôi phục nhầm khi ID local trùng, thêm XCTest; chưa build/XCTest/iOS.
+- [x] Hiển thị ngày tạo tương đối và cập nhật nhóm ngày khi qua ngày/đổi múi giờ trong màn nhạc mới thêm.
+  - Phân biệt ngày thiếu/tương lai và ngày tạo với ngày nhập; kiểm tra mỗi phút hoặc khi app hoạt động lại, thêm XCTest ngày/DST/múi giờ. Chưa build/XCTest/iOS.
+- [x] Bổ sung tổng thời lượng theo yêu cầu cho nhạc mới thêm.
+  - Dựa theo thống kê của màn Android, tính tối đa 1.000 kết quả đang lọc, báo tiến độ/bài không đọc được, cho hủy, phân biệt thiếu dữ liệu với tổng dưới một giây; thêm XCTest logic. Chưa build/chạy XCTest hoặc thử thiết bị.
+- [x] Xếp thứ tự các nhóm chữ theo hệ chữ và hàng kana/Hangul tham khảo Android.
+  - Cung cấp thứ tự dự phòng cho nhãn chưa biết; thêm XCTest thứ tự và tính bắc cầu. Chưa build/XCTest/iOS.
+- [x] Thêm nhóm Hán tự theo phiên âm Foundation ước lượng, tách tên có kana.
+  - Có nhóm dự phòng và cache RAM giới hạn, thêm XCTest; phiên âm/thứ tự không đảm bảo trùng ICU Android. Chưa build/XCTest/iOS hoặc đo hiệu năng.
+- [x] Mở rộng nhóm chữ Nhật/Hàn và thao tác từng bài trong danh sách chữ và nhạc mới thêm.
+  - Kana theo hàng, Hangul theo phụ âm đầu, thao tác yêu thích và đưa hàng đợi đối chiếu ID/URL, báo thất bại; thêm XCTest phân nhóm. Còn thiếu độ tương đương phiên âm và thứ tự đa hệ chữ Android, chưa build/XCTest/iOS.
+- [x] Thêm duyệt bài cục bộ theo chữ đầu tên, tham khảo LibrarySongsScreen Android.
+  - Có tìm/lọc, nhảy nhóm, phát nhóm/toàn bộ, tạo playlist cố định và tổng thời lượng theo yêu cầu; loại ID mơ hồ. Chỉ mục đơn giản chưa hỗ trợ đầy đủ cách chia đa ngôn ngữ Android; thêm XCTest quy tắc nhưng chưa build/XCTest/iOS.
 - [ ] Đánh giá và port tiếp chức năng Android gốc theo từng nhóm iOS khả thi.
   - Tiêu chí: đối chiếu nguồn gốc, triển khai và kiểm thử từng nhóm; không thay UI/player do người dùng tự thiết kế.
 - [ ] Kiểm thử trên thiết bị: audio nền, Files/iCloud, AirPlay, Keychain, Subsonic/WebDAV và cài đặt ký.

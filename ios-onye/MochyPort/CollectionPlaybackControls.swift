@@ -24,7 +24,7 @@ struct CollectionPlaybackControls: View {
                 Button("Thêm vào cuối hàng đợi") { add(playNext: false) }.disabled(library.current == nil)
                 Divider()
                 Button("Tạo playlist cố định từ nhóm này") {
-                    snapshotItems = tracks.map { QueuePlaylistItem(id: $0.id, isLocal: $0.stableID == nil) }
+                    snapshotItems = tracks.map { QueuePlaylistItem(id: $0.id, isLocal: $0.stableID == nil, snapshotURL: $0.url) }
                     showSnapshot = true
                 }
             } label: { Image(systemName: "text.badge.plus") }

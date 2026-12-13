@@ -58,6 +58,28 @@ enum RecentlyAddedRules {
         return .month(year, month)
     }
 
+    /// Chỉ đổi ngày gốc khi qua ngày hoặc đổi múi giờ, tránh dựng lại danh sách mỗi phút.
+    static func needsRefresh(reference: Date, current: Date, referenceTimeZone: TimeZone, currentTimeZone: TimeZone) -> Bool {
+        guard referenceTimeZone == currentTimeZone else { return true }
+        return !calendar(timeZone: currentTimeZone).isDate(reference, inSameDayAs: current)
+    }
+
+    /// Ngày tạo tệp, không phải thời gian nhập vào thư viện Android.
+    static func relativeCreationDate(_ date: Date?, now: Date, calendar: Calendar) -> String? {
+        switch bucket(date, now: now, calendar: calendar) {
+        case .unknown: return nil
+        case .future: return "Ngày tạo trong tương lai"
+        case .today: return "Tạo hôm nay"
+        case .yesterday: return "Tạo hôm qua"
+        default:
+            guard let date = date,
+                  let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date),
+                                                     to: calendar.startOfDay(for: now)).day,
+                  days > 0 else { return nil }
+            return "Tạo \(days) ngày trước"
+        }
+    }
+
     static func less(_ lhs: RecentlyAddedBucket, _ rhs: RecentlyAddedBucket) -> Bool {
         func rank(_ value: RecentlyAddedBucket) -> Int {
             switch value {

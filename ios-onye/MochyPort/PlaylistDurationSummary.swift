@@ -17,7 +17,11 @@ struct PlaylistDurationSummary: Equatable {
         seconds += value
     }
 
+    /// Số tệp đã thử đọc, gồm cả tệp không đọc được.
+    var processed: Int { known + unknown }
+
     var label: String {
+        guard known > 0 else { return "Không có dữ liệu" }
         let total = Int(seconds.rounded(.down))
         return String(format: "%d:%02d:%02d", total / 3600, (total / 60) % 60, total % 60)
     }

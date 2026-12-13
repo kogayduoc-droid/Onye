@@ -47,8 +47,13 @@ struct LocalTrackIndex {
     }
 
     func matches(_ track: Track) -> Bool {
-        guard track.stableID == nil, let current = unique[track.id] else { return false }
-        return current.url == track.url
+        guard track.stableID == nil else { return false }
+        return matches(id: track.id, url: track.url)
+    }
+
+    func matches(id: String, url: URL) -> Bool {
+        guard let current = unique[id] else { return false }
+        return current.url == url
     }
 
     func playable(_ input: [Track]) -> [Track] {

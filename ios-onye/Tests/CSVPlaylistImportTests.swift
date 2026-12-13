@@ -76,4 +76,28 @@ final class CSVPlaylistImportTests: XCTestCase {
         XCTAssertEqual(plan.duplicates, 1)
         XCTAssertEqual(plan.missing, 1)
     }
+    func testFilenamePreviewSeparatesAmbiguousAndNeverKeepsItAsMissing() throws {
+        let table = try CSVPlaylistImport.parse(Data("name\na.mp3\nambiguous.mp3\nmissing.mp3\n".utf8))
+        for keep in [true, false] {
+            let plan = try XCTUnwrap(CSVPlaylistImport.filenames(table, column: 0, hasHeader: true,
+                available: ["a.mp3", "ambiguous.mp3"], keepMissing: keep,
+                undoSpreadsheetProtection: false, ambiguous: ["ambiguous.mp3"]))
+            XCTAssertEqual(plan.ambiguousCount, 1)
+            XCTAssertEqual(plan.missingCount, 1)
+            XCTAssertEqual(plan.availableCount, 1)
+            XCTAssertEqual(plan.included, keep ? ["a.mp3", "missing.mp3"] : ["a.mp3"])
+        }
+    }
+
+    func testFilenamePreviewDetectsAvailabilitySwapWithSameCount() throws {
+        let table = try CSVPlaylistImport.parse(Data("name\na.mp3\nb.mp3\n".utf8))
+        let first = try XCTUnwrap(CSVPlaylistImport.filenames(table, column: 0, hasHeader: true,
+            available: ["a.mp3"], keepMissing: true, undoSpreadsheetProtection: false))
+        let second = try XCTUnwrap(CSVPlaylistImport.filenames(table, column: 0, hasHeader: true,
+            available: ["b.mp3"], keepMissing: true, undoSpreadsheetProtection: false))
+        XCTAssertEqual(first.included, second.included)
+        XCTAssertEqual(first.availableCount, second.availableCount)
+        XCTAssertNotEqual(first, second)
+    }
+
 }

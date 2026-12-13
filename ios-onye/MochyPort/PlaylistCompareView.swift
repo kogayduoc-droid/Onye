@@ -37,7 +37,7 @@ struct PlaylistCompareView: View {
                     Text("Kết quả: \(plan.result.count) tham chiếu · thiếu tệp trong phạm vi kết quả: \(plan.missing)")
                     if !plan.keepMissing { Text("Bỏ \(plan.excludedMissing) tham chiếu thiếu tệp.") }
                     NavigationLink("Xem chi tiết và xuất CSV") { PlaylistCompareDetailView(plan: plan) }
-                    Text("Thiếu tệp dựa trên thư viện đang tải, không kiểm tra từng tệp trên ổ. Nguồn và thư viện sẽ được kiểm tra lại trước khi lưu.")
+                    Text("Thiếu tệp dựa trên thư viện đang tải, không kiểm tra từng tệp trên ổ. Nếu ID kết quả mơ hồ, thao tác bị từ chối thay vì coi là tệp thiếu. Nguồn và thư viện sẽ được kiểm tra lại trước khi lưu.")
                         .font(.footnote).foregroundStyle(.secondary)
                     TextField("Tên playlist mới", text: $name)
                     Button("Tạo playlist mới") { confirming = true }.disabled(plan.result.isEmpty || saved)
@@ -70,7 +70,7 @@ struct PlaylistCompareView: View {
         guard let first = a, let second = b,
               let result = library.playlistComparison(a: first, b: second, operation: operation, keepMissing: keepMissing) else {
             plan = nil
-            message = "Không thể lập bản xem trước: nguồn không hợp lệ, có ID trùng hoặc kết quả vượt 50.000 mục."
+            message = "Không thể lập bản xem trước: nguồn không hợp lệ, có ID trùng/mơ hồ trong kết quả hoặc vượt 50.000 mục."
             return
         }
         plan = result

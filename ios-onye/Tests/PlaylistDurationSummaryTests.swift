@@ -15,7 +15,26 @@ final class PlaylistDurationSummaryTests: XCTestCase {
         [nil, 0, -1, .infinity, .nan, PlaylistDurationSummary.maximumTrackSeconds + 1].forEach { summary.add($0) }
         XCTAssertEqual(summary.known, 0)
         XCTAssertEqual(summary.unknown, 6)
+        XCTAssertEqual(summary.label, "Không có dữ liệu")
+    }
+
+    func testEmptyAndSubsecondDurationsAreDistinguished() {
+        var summary = PlaylistDurationSummary()
+        XCTAssertEqual(summary.label, "Không có dữ liệu")
+        summary.add(0.5)
+        XCTAssertEqual(summary.known, 1)
         XCTAssertEqual(summary.label, "0:00:00")
+    }
+
+    func testProcessedCountsValidAndInvalidAttempts() {
+        var summary = PlaylistDurationSummary()
+        XCTAssertEqual(summary.processed, 0)
+        summary.add(nil)
+        summary.add(2)
+        summary.add(.nan)
+        XCTAssertEqual(summary.processed, 3)
+        XCTAssertEqual(summary.known, 1)
+        XCTAssertEqual(summary.unknown, 2)
     }
 
     func testBoundaryAndLargeTotals() {

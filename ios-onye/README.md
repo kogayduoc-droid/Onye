@@ -1,11 +1,11 @@
 # Onye iOS
 
-Onye là ứng dụng nghe nhạc iOS native đang phát triển, được port từ [Mochy Music](https://github.com/realidkroo/Mochy-Music). Ứng dụng hỗ trợ thư viện nhạc, playlist và phát nhạc; một số tính năng vẫn đang hoàn thiện.
+Onye is a native iOS music app in development, ported from [Mochy Music](https://github.com/realidkroo/Mochy-Music) by realidkroo. It supports music libraries, playlists, and playback; some features are still being developed.
 
-## Yêu cầu
+## Requirements
 
-- iOS 16 trở lên
-- macOS, Xcode và XcodeGen để build
+- iOS 16 or later
+- macOS, Xcode, and XcodeGen to build
 
 ## Build
 
@@ -15,8 +15,10 @@ xcodegen generate
 open Onye.xcodeproj
 ```
 
-Chọn scheme **Onye** để chạy trên Simulator. Để cài trên iPhone, cần cấu hình ký ứng dụng phù hợp.
+Select the **Onye** scheme to run in the Simulator. Installing on an iPhone requires appropriate app signing.
 
-## Giấy phép
+## Credits and license
+
+Thanks to Mochy Music, ViviMusic, Metrolist, and the projects in the [original credits](../README.md). Onye is free and has no paid feature gates.
 
 [GPL-3.0](LICENSE)

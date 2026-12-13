@@ -19,17 +19,17 @@ struct QueueSavePlaylistView: View {
                 Section("Xem trước") {
                     Text("Sẽ lưu: \(plan.ids.count) bài trên máy")
                     Text("Bài máy chủ bỏ qua: \(plan.remote)")
-                    Text("Không còn trên máy hoặc ID không hợp lệ: \(plan.unavailable)")
+                    Text("Không còn trên máy, URL đã đổi hoặc ID không hợp lệ/trùng: \(plan.unavailable)")
                     Text("Mục trùng: \(plan.duplicates) · Vượt giới hạn: \(plan.overLimit)")
                     Text("Không lưu URL máy chủ hoặc token; không thay đổi hàng đợi. Tối đa 50.000 bài mỗi playlist.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 Section {
                     Button("Tạo playlist") {
-                        let result = library.saveQueueAsPlaylist(name: name)
+                        let result = library.saveQueueAsPlaylist(name: name, expected: plan)
                         if let plan = result.plan {
                             saved = true
-                            message = "Đã tạo playlist với \(plan.ids.count) bài; bỏ qua \(plan.remote) bài máy chủ, \(plan.unavailable) không hợp lệ hoặc không còn trên máy, \(plan.duplicates) mục trùng và \(plan.overLimit) vượt giới hạn."
+                            message = "Đã tạo playlist với \(plan.ids.count) bài; bỏ qua \(plan.remote) bài máy chủ, \(plan.unavailable) không hợp lệ, URL đã đổi hoặc không còn trên máy, \(plan.duplicates) mục trùng và \(plan.overLimit) vượt giới hạn."
                         } else { message = result.error ?? "Không thể tạo playlist." }
                     }.disabled(saved || plan.ids.isEmpty)
                 }

@@ -38,6 +38,18 @@ struct LocalTopListenRanking {
 enum LocalTopListenEvents {
     static let maximumSongs = 100
 
+    /// Không dùng giới hạn top 100 cho sắp xếp playlist; không coi lượt cũ thiếu thời gian là 0.
+    static func measuredTotals(_ events: [LocalListenEvent], now: Double) -> [String: Double]? {
+        guard LocalListenEvents.valid(events), now.isFinite,
+              (0...LocalLastListens.maximumTimestamp).contains(now) else { return nil }
+        var totals: [String: Double] = [:]
+        for event in events where event.timestamp <= now {
+            guard let seconds = event.listenedSeconds else { continue }
+            totals[event.filename, default: 0] += seconds
+        }
+        return totals
+    }
+
     /// Mốc tính theo giây trượt: (bắt đầu, hiện tại], không phải ngày lịch.
     static func rank(_ events: [LocalListenEvent], period: LocalTopListenPeriod, now: Double,
                      available: Set<String>, metric: LocalTopListenMetric = .plays) -> LocalTopListenRanking? {

@@ -1401,7 +1401,11 @@ final class LocalLibrary: ObservableObject {
                            playCount: localPlayCounts[track.id] ?? 0, lastListenedAt: localLastListens[track.id])
         }
         let byID = Dictionary(tracks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        return PlaylistViewSortRules.sorted(keys, order: order, reversed: reversed).compactMap { byID[$0] }
+        let times: [String: Double]
+        if order == .listeningTime, case .enabled(let events) = localListenEventsState {
+            times = LocalTopListenEvents.measuredTotals(events, now: Date().timeIntervalSince1970) ?? [:]
+        } else { times = [:] }
+        return PlaylistViewSortRules.sorted(keys, order: order, reversed: reversed, listeningTimes: times).compactMap { byID[$0] }
     }
 
     func sortedAlbumTracks(_ values: [Track]) -> [Track] {
@@ -4096,6 +4100,10 @@ struct PlaylistDetailView: View {
             Section("Thứ tự hiển thị") {
                 Picker("Sắp xếp tạm", selection: $viewSortName) {
                     ForEach(PlaylistViewSort.allCases) { option in Text(option.label).tag(option.rawValue) }
+                }
+                if viewSort == .listeningTime {
+                    Text("Thời gian ước tính chỉ tính các lượt cục bộ mới có thời lượng trong tối đa 1.000 sự kiện đang lưu. Lịch sử tắt, lượt cũ hoặc dữ liệu thiếu không được xem là 0. Khác tổng thời gian của Android; xóa lịch sử sẽ thay đổi thứ tự.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
                 if viewSort != .custom {
                     Toggle("Đảo thứ tự", isOn: $viewReversed)

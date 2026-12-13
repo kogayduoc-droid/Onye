@@ -107,3 +107,5 @@ Kế hoạch theo chặng và cách tính tiến độ chính: `../CHECKLIST.md`
 - [x] Viết bảng nghe nhiều theo thời gian dựa trên sự kiện cục bộ tùy chọn, tìm/phát/thêm hàng đợi và XCTest; có thể xếp theo thời gian ước tính của các lượt mới; chưa tương đương dữ liệu Android. Cần kiểm thử trên thiết bị.
 
 - [x] Viết thời gian nghe ước tính tùy chọn cho sự kiện cục bộ mới, cập nhật theo lô và khi kết thúc/tạm dừng, sắp bảng nghe nhiều theo thời gian; giữ lịch sử cũ không có thời lượng và thêm XCTest. Cần kiểm thử thực tế nền, tua, gián đoạn, tua lặp, tắt/xóa lịch sử và so sánh Android.
+
+- [x] Port chế độ xem playlist theo thời gian nghe ước tính từ sự kiện cục bộ còn lưu, có đảo chiều và phân biệt chưa có thời gian; bổ sung XCTest. Cần thử thiết bị và tiếp tục đối chiếu tổng thời gian Android.

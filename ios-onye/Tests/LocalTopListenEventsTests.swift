@@ -55,4 +55,17 @@ final class LocalTopListenEventsTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(LocalTopListenEvents.rank([oldC], period: .all, now: 50, available: ["c.mp3"], metric: .time)).rows.isEmpty)
     }
 
+    func testMeasuredTotalsExcludeFutureAndMissingDurationsWithoutTopLimit() throws {
+        let timed = (0..<105).map { LocalListenEvent(id: UUID(), filename: "\($0).mp3", timestamp: 10, listenedSeconds: 2) }
+        let more = LocalListenEvent(id: UUID(), filename: "0.mp3", timestamp: 20, listenedSeconds: 3)
+        let old = event("old.mp3", 20)
+        let future = LocalListenEvent(id: UUID(), filename: "0.mp3", timestamp: 21, listenedSeconds: 100)
+        let result = try XCTUnwrap(LocalTopListenEvents.measuredTotals(timed + [more, old, future], now: 20))
+        XCTAssertEqual(result.count, 105)
+        XCTAssertEqual(result["0.mp3"], 5)
+        XCTAssertNil(result["old.mp3"])
+        XCTAssertNil(LocalTopListenEvents.measuredTotals([more, more], now: 20))
+        XCTAssertNil(LocalTopListenEvents.measuredTotals([], now: .nan))
+    }
+
 }

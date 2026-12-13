@@ -36,4 +36,21 @@ final class PlaylistViewSortTests: XCTestCase {
         XCTAssertEqual(PlaylistViewSort.selection(""), .custom)
     }
 
+    func testListeningTimeSortKeepsUnknownSeparateAndReverses() {
+        let keys = [key("missing", "C"), key("long", "B"), key("short", "A"), key("zero", "Zero")]
+        let times = ["long": 50.0, "short": 10.0, "zero": 0.0]
+        XCTAssertEqual(PlaylistViewSortRules.sorted(keys, order: .listeningTime, reversed: false, listeningTimes: times),
+                       ["long", "short", "zero", "missing"])
+        XCTAssertEqual(PlaylistViewSortRules.sorted(keys, order: .listeningTime, reversed: true, listeningTimes: times),
+                       ["missing", "zero", "short", "long"])
+    }
+    func testListeningTimeTiesAndInvalidValuesAreDeterministic() {
+        let keys = [key("c", "C"), key("b", "B"), key("a", "A")]
+        XCTAssertEqual(PlaylistViewSortRules.sorted(keys, order: .listeningTime, reversed: false,
+            listeningTimes: ["c": .nan, "b": -1, "a": .infinity]), ["a", "b", "c"])
+        XCTAssertEqual(PlaylistViewSortRules.sorted(keys, order: .listeningTime, reversed: false,
+            listeningTimes: ["c": 30, "b": 30, "a": 30]), ["a", "b", "c"])
+        XCTAssertFalse(PlaylistViewSortRules.canDrag(locked: false, searching: false, order: .listeningTime))
+    }
+
 }

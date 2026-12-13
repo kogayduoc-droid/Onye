@@ -103,4 +103,36 @@ final class LocalListenEventsTests: XCTestCase {
         XCTAssertEqual(LocalListenEvents.read(store), .enabled([]))
     }
 
+    func testOlderHistoryDecodesWithoutDurationAndNewEventsRoundTrip() throws {
+        let store = try defaults()
+        let id = UUID()
+        let old = Data("[{\"id\":\"\(id.uuidString)\",\"filename\":\"old.mp3\",\"timestamp\":100}]".utf8)
+        store.set(old, forKey: LocalListenEvents.key)
+        guard case .enabled(let values) = LocalListenEvents.read(store) else { return XCTFail("Old history must remain readable") }
+        XCTAssertNil(values.first?.listenedSeconds)
+        let new = LocalListenEvent(id: UUID(), filename: "new.mp3", timestamp: 100, listenedSeconds: 32.5)
+        let updated = try XCTUnwrap(LocalListenEvents.adding(new, to: values))
+        XCTAssertTrue(LocalListenEvents.write(updated, expected: .enabled(values), defaults: store))
+        XCTAssertEqual(LocalListenEvents.read(store), .enabled(updated))
+    }
+
+    func testDurationUpdateIsMonotonicAndNeverResurrectsDeletedOrOldEvents() throws {
+        let measured = LocalListenEvent(id: UUID(), filename: "a.mp3", timestamp: 100, listenedSeconds: 30)
+        let old = event("old.mp3")
+        let updated = try XCTUnwrap(LocalListenEvents.updatingDuration(id: measured.id, filename: measured.filename, seconds: 45, in: [measured, old]))
+        XCTAssertEqual(updated.first?.listenedSeconds, 45)
+        XCTAssertNil(LocalListenEvents.updatingDuration(id: measured.id, filename: "other.mp3", seconds: 50, in: updated))
+        XCTAssertNil(LocalListenEvents.updatingDuration(id: measured.id, filename: measured.filename, seconds: 20, in: updated))
+        XCTAssertNil(LocalListenEvents.updatingDuration(id: measured.id, filename: measured.filename, seconds: 50, in: [old]))
+        XCTAssertNil(LocalListenEvents.updatingDuration(id: old.id, filename: old.filename, seconds: 50, in: [old]))
+        XCTAssertNil(LocalListenEvents.updatingDuration(id: measured.id, filename: measured.filename, seconds: .infinity, in: updated))
+    }
+
+    func testRejectsInvalidEstimatedDuration() {
+        for seconds in [-1.0, .infinity, .nan, LocalListenEvents.maximumListenedSeconds + 1] {
+            let item = LocalListenEvent(id: UUID(), filename: "a.mp3", timestamp: 1, listenedSeconds: seconds)
+            XCTAssertFalse(LocalListenEvents.valid([item]))
+        }
+    }
+
 }

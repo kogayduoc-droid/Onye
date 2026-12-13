@@ -259,6 +259,8 @@ final class LocalLibrary: ObservableObject {
     private var shuffleNavigator = ShuffleNavigator()
     private var scrobbleProgress = ScrobbleProgress()
     private var localListenProgress = ScrobbleProgress()
+    private var activeListenEventID: UUID?
+    private var lastListenEventSeconds: Double = 0
     private var scrobbleTasks: [UUID: Task<Void, Never>] = [:]
     private var metadataTask: Task<Void, Never>?
     private var artworkTask: Task<Void, Never>?
@@ -381,18 +383,39 @@ final class LocalLibrary: ObservableObject {
             let timestamp = Date().timeIntervalSince1970
             LocalLastListens.record(track.id, at: timestamp, values: &localLastListens)
             persistLastListens()
-            recordListenEvent(filename: track.id, timestamp: timestamp)
+            recordListenEvent(filename: track.id, timestamp: timestamp, seconds: localListenProgress.listened)
         }
         persistPlayCounts()
     }
 
-    private func recordListenEvent(filename: String, timestamp: Double) {
-        guard case .enabled(let events) = localListenEventsState,
-              let updated = LocalListenEvents.adding(LocalListenEvent(id: UUID(), filename: filename, timestamp: timestamp), to: events) else { return }
+    private func recordListenEvent(filename: String, timestamp: Double, seconds: Double) {
+        activeListenEventID = nil
+        guard seconds.isFinite, seconds >= 0, case .enabled(let events) = localListenEventsState else { return }
+        let duration = min(seconds, LocalListenEvents.maximumListenedSeconds)
+        let event = LocalListenEvent(id: UUID(), filename: filename, timestamp: timestamp, listenedSeconds: duration)
+        guard let updated = LocalListenEvents.adding(event, to: events) else { return }
         if LocalListenEvents.write(updated, expected: .enabled(events), defaults: .standard) {
             localListenEventsState = .enabled(updated)
+            activeListenEventID = event.id
+            lastListenEventSeconds = duration
+        } else { localListenEventsState = LocalListenEvents.read(.standard) }
+    }
+
+    /// Ghi theo lô 15 giây hoặc khi dừng/đổi bài. Không khôi phục lượt đã xóa/tắt.
+    private func flushListenEventDuration(force: Bool = false) {
+        guard let id = activeListenEventID, let track = current, localIndex.matches(track),
+              case .enabled(let events) = localListenEventsState else { return }
+        let seconds = min(localListenProgress.listened, LocalListenEvents.maximumListenedSeconds)
+        guard seconds.isFinite, seconds > lastListenEventSeconds,
+              force || seconds - lastListenEventSeconds >= 15 else { return }
+        guard let updated = LocalListenEvents.updatingDuration(id: id, filename: track.id, seconds: seconds, in: events) else {
+            activeListenEventID = nil; return
+        }
+        if LocalListenEvents.write(updated, expected: .enabled(events), defaults: .standard) {
+            localListenEventsState = .enabled(updated)
+            lastListenEventSeconds = seconds
         } else {
-            // Đọc lại trạng thái thay vì ghi đè dữ liệu thay đổi/lỗi; không ngăn thống kê hiện có.
+            activeListenEventID = nil
             localListenEventsState = LocalListenEvents.read(.standard)
         }
     }
@@ -1804,6 +1827,8 @@ final class LocalLibrary: ObservableObject {
     }
 
     private func start(_ track: Track, autoplay: Bool = true, preserveListeningProgress: Bool = false) {
+        flushListenEventDuration(force: true)
+        if !preserveListeningProgress || current?.id != track.id { activeListenEventID = nil }
         savePodcastProgress()
         seekTimeoutTask?.cancel()
         seekTimeoutTask = nil
@@ -1892,6 +1917,7 @@ final class LocalLibrary: ObservableObject {
                     let event = self.localListenProgress.tick(now: ProcessInfo.processInfo.systemUptime,
                         playing: self.isPlaying && observedPlayer.timeControlStatus == .playing, duration: self.duration)
                     if event.submit { self.recordLocalListen(current) }
+                    self.flushListenEventDuration()
                 }
                 if PlaybackStateRules.canCapturePosition(restorationPending: self.restorationSeekID != nil, bookmarkPending: self.bookmarkSeekID != nil, loopPending: self.abSeekID != nil), self.scrobbleEnabled, let current = self.current, current.scrobbleURL != nil {
                     let events = self.scrobbleProgress.tick(now: ProcessInfo.processInfo.systemUptime,
@@ -1943,6 +1969,7 @@ final class LocalLibrary: ObservableObject {
     }
 
     private func markPlaybackFailure(_ message: String) {
+        flushListenEventDuration(force: true)
         interruptionState.invalidateResume()
         // Không giữ vị trí tua dự kiến khi lỗi xảy ra trước callback seek.
         seekTimeoutTask?.cancel()
@@ -2095,6 +2122,7 @@ final class LocalLibrary: ObservableObject {
     func toggle() { if isPlaying { pause() } else { resume() } }
 
     func pause() {
+        flushListenEventDuration(force: true)
         interruptionState.invalidateResume()
         resumeAfterSeek = false
         scrobbleProgress.interrupt()
@@ -2118,7 +2146,9 @@ final class LocalLibrary: ObservableObject {
         if PlaybackStateRules.canCapturePosition(restorationPending: restorationSeekID != nil, bookmarkPending: bookmarkSeekID != nil, loopPending: abSeekID != nil) && PlaybackStateRules.shouldRestartAtEnd(position: position, duration: duration) {
             // Phát lại từ đầu là một lượt mới, khác với thử lại sau lỗi giữa bài.
             scrobbleProgress = ScrobbleProgress()
+            flushListenEventDuration(force: true)
             localListenProgress = ScrobbleProgress()
+            activeListenEventID = nil
             requestRestorationSeek(0, userInitiated: true)
         }
         // Metadata có thể đã đổi khi đang phát; chỉ đổi hệ số khi player còn tạm dừng.
@@ -3044,6 +3074,7 @@ final class LocalLibrary: ObservableObject {
     }
 
     private func trackFinished() {
+        flushListenEventDuration(force: true)
         // Một thông báo kết thúc đến muộn trong lúc seek không được tự chuyển bài.
         guard isPlaying, !interruptionState.active,
               PlaybackStateRules.canCapturePosition(restorationPending: restorationSeekID != nil, bookmarkPending: bookmarkSeekID != nil, loopPending: abSeekID != nil) else { return }

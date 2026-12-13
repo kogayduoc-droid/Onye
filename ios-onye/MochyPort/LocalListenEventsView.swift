@@ -35,9 +35,9 @@ struct LocalListenEventsView: View {
         NavigationStack {
             List {
                 Section {
-                    Text("Mặc định tắt. Khi bật, chỉ ghi các lượt nhạc cục bộ đủ điều kiện sau thời điểm bật, tối đa 1.000 lượt mới nhất; lượt cũ nhất theo thứ tự ghi sẽ bị bỏ. Không khôi phục lịch sử trước đó, không ghi bài máy chủ hoặc thời lượng nghe.")
+                    Text("Mặc định tắt. Khi bật, chỉ ghi các lượt nhạc cục bộ đủ điều kiện sau thời điểm bật, tối đa 1.000 lượt mới nhất; lượt cũ nhất theo thứ tự ghi sẽ bị bỏ. Không khôi phục lịch sử trước đó hoặc ghi bài máy chủ. Lượt mới có thể lưu ước tính thời gian nghe; lượt cũ không có thông tin này.")
                         .font(.footnote).foregroundStyle(.secondary)
-                    Text("Tên tệp và thời điểm được lưu trên thiết bị, không mã hóa riêng, không có trong backup JSON của Onye nhưng có thể nằm trong bản sao hệ thống. Tắt/xóa lịch sử này không xóa thống kê lượt nghe hoặc nhạc. Xóa nhạc, thống kê hoặc khôi phục JSON cũng không xóa lịch sử này; hãy xóa riêng nếu cần.")
+                    Text("Tên tệp, thời điểm và thời gian nghe ước tính được lưu trên thiết bị, không mã hóa riêng, không có trong backup JSON của Onye nhưng có thể nằm trong bản sao hệ thống. Tắt/xóa lịch sử này không xóa thống kê lượt nghe hoặc nhạc. Xóa nhạc, thống kê hoặc khôi phục JSON cũng không xóa lịch sử này; hãy xóa riêng nếu cần.")
                         .font(.footnote).foregroundStyle(.secondary)
                     switch library.localListenEventsState {
                     case .disabled:
@@ -145,7 +145,7 @@ struct LocalListenEventsView: View {
             .confirmationDialog("Bật lưu lịch sử?", isPresented: $enableConfirm, titleVisibility: .visible) {
                 Button("Bật lưu") { if !library.enableListenEvents() { message = "Dữ liệu đã thay đổi; chưa bật lưu." } }
                 Button("Hủy", role: .cancel) { }
-            } message: { Text("Lưu tên tệp và thời điểm các lượt cục bộ đủ điều kiện từ bây giờ. Không mã hóa riêng; lưu tối đa 1.000 lượt.") }
+            } message: { Text("Lưu tên tệp, thời điểm và thời gian nghe ước tính của các lượt cục bộ đủ điều kiện từ bây giờ. Không mã hóa riêng; lưu tối đa 1.000 lượt.") }
             .confirmationDialog("Xóa lịch sử lượt nghe?", isPresented: Binding(get: { clearExpected != nil }, set: { if !$0 { clearExpected = nil } }), titleVisibility: .visible) {
                 if let expected = clearExpected {
                     Button("Xóa \(expected.count) lượt", role: .destructive) {

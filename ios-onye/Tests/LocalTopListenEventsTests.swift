@@ -38,4 +38,21 @@ final class LocalTopListenEventsTests: XCTestCase {
         XCTAssertNil(LocalTopListenEvents.rank([one, one], period: .all, now: 10, available: ["a"]))
         XCTAssertNil(LocalTopListenEvents.rank([], period: .all, now: .nan, available: []))
     }
+    func testDurationRankingUsesOnlyMeasuredEventsAndNeverInventsOldTimes() throws {
+        let a = LocalListenEvent(id: UUID(), filename: "a.mp3", timestamp: 10, listenedSeconds: 70)
+        let b = LocalListenEvent(id: UUID(), filename: "b.mp3", timestamp: 20, listenedSeconds: 90)
+        let anotherA = LocalListenEvent(id: UUID(), filename: "a.mp3", timestamp: 30, listenedSeconds: 25)
+        let oldA = event("a.mp3", 40), oldC = event("c.mp3", 50)
+        let result = try XCTUnwrap(LocalTopListenEvents.rank([a, b, anotherA, oldA, oldC], period: .all, now: 50,
+            available: ["a.mp3", "b.mp3", "c.mp3"], metric: .time))
+        XCTAssertEqual(result.rows.map(\.id), ["a.mp3", "b.mp3"])
+        XCTAssertEqual(result.rows.first?.measuredSeconds, 95)
+        XCTAssertEqual(result.rows.first?.count, 3)
+        XCTAssertEqual(result.rows.first?.measuredEvents, 2)
+        XCTAssertEqual(result.unknownDurationEvents, 2)
+        let byPlays = try XCTUnwrap(LocalTopListenEvents.rank([oldC], period: .all, now: 50, available: ["c.mp3"]))
+        XCTAssertEqual(byPlays.rows.map(\.id), ["c.mp3"])
+        XCTAssertTrue(try XCTUnwrap(LocalTopListenEvents.rank([oldC], period: .all, now: 50, available: ["c.mp3"], metric: .time)).rows.isEmpty)
+    }
+
 }

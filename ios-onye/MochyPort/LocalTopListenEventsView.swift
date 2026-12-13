@@ -5,6 +5,7 @@ struct LocalTopListenEventsView: View {
     @EnvironmentObject private var library: LocalLibrary
     @Environment(\.dismiss) private var dismiss
     @State private var period: LocalTopListenPeriod = .week
+    @State private var metric: LocalTopListenMetric = .plays
     @State private var query = ""
 
     var body: some View {
@@ -14,7 +15,7 @@ struct LocalTopListenEventsView: View {
             return nil
         }()
         let ranking = events.flatMap { LocalTopListenEvents.rank($0, period: period,
-            now: Date().timeIntervalSince1970, available: index.available) }
+            now: Date().timeIntervalSince1970, available: index.available, metric: metric) }
         let needle = LibrarySearch.normalized(query)
         let rows = (ranking?.rows ?? []).filter { row in
             guard let track = index.unique[row.id] else { return false }
@@ -28,12 +29,15 @@ struct LocalTopListenEventsView: View {
                     Picker("Khoảng thời gian", selection: $period) {
                         ForEach(LocalTopListenPeriod.allCases) { option in Text(option.rawValue).tag(option) }
                     }
-                    Text("Xếp theo số lượt ghi cục bộ trong lịch sử tùy chọn, không theo thời gian nghe. Chỉ có tối đa 1.000 lượt mới nhất sau khi bật; xóa hoặc tắt lịch sử làm thay đổi kết quả. Không gồm máy chủ và không khôi phục lượt cũ.")
+                    Picker("Xếp theo", selection: $metric) {
+                        ForEach(LocalTopListenMetric.allCases) { option in Text(option.rawValue).tag(option) }
+                    }
+                    Text("Chỉ dùng tối đa 1.000 lượt cục bộ mới nhất sau khi bật lịch sử; xóa hoặc tắt lịch sử làm thay đổi kết quả. Không gồm máy chủ và không khôi phục lượt cũ.")
                         .font(.footnote).foregroundStyle(.secondary)
-                    Text("Các khoảng là 24 giờ trượt; tháng 30 ngày, năm 365 ngày. Không tính sự kiện tương lai. Khác bảng nghe nhiều Android vốn xếp theo tổng thời gian nghe.")
+                    Text("Các khoảng tính trượt; tháng 30 ngày, năm 365 ngày. Thời gian nghe là ước tính từ lúc ứng dụng chạy, có thể thiếu khi ở nền hoặc đóng đột ngột; khác cách Android ghi. Lượt cũ có thể không có thời lượng.")
                         .font(.caption).foregroundStyle(.secondary)
                     if let ranking = ranking {
-                        Text("Bỏ qua \(ranking.skippedEvents) lượt của bài thiếu hoặc trùng ID, \(ranking.futureEvents) lượt tương lai; ẩn \(ranking.hiddenSongs) bài sau 100 bài đầu. Phát và thêm hàng đợi dùng kết quả đang hiện.")
+                        Text("Bỏ qua \(ranking.skippedEvents) lượt của bài thiếu hoặc trùng ID, \(ranking.futureEvents) lượt tương lai; ẩn \(ranking.hiddenSongs) bài sau 100 bài đầu; \(ranking.unknownDurationEvents) lượt không có thời lượng. Khi xếp theo thời gian, bài không có lượt biết thời lượng bị bỏ qua. Phát và thêm hàng đợi dùng kết quả đang hiện.")
                             .font(.caption).foregroundStyle(.secondary)
                         if !tracks.isEmpty { CollectionPlaybackControls(tracks: tracks) }
                     }
@@ -50,7 +54,10 @@ struct LocalTopListenEventsView: View {
                                     Text(library.displayArtist(track)).font(.caption).foregroundStyle(.secondary)
                                 }
                                 Spacer()
-                                Text("\(row.count) lượt").font(.caption).foregroundStyle(.secondary)
+                                VStack(alignment: .trailing) {
+                                    Text("\(row.count) lượt")
+                                    if row.measuredEvents > 0 { Text("~\(Int(row.measuredSeconds / 60)) phút") }
+                                }.font(.caption).foregroundStyle(.secondary)
                             }
                         }
                     }

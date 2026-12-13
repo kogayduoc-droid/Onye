@@ -5,3 +5,5 @@ __pycache__/
 !preflight.py
 !check_swift_syntax.py
 !check_ipa.py
+
+!check_swift_contracts.py

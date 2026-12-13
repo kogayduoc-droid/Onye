@@ -3,6 +3,7 @@ import Foundation
 struct QueueLocalCandidate {
     let id: String
     let isLocal: Bool
+    let matchesSnapshot: Bool
 }
 
 struct QueueLocalCandidatePlan {
@@ -19,7 +20,7 @@ enum QueueLocalCandidates {
         var ids: [String] = []
         var skipped = 0
         for candidate in input.prefix(QueueRules.maximumBatch) {
-            guard candidate.isLocal, !candidate.id.isEmpty, unique.contains(candidate.id),
+            guard candidate.isLocal, candidate.matchesSnapshot, !candidate.id.isEmpty, unique.contains(candidate.id),
                   !ambiguous.contains(candidate.id), !remoteQueueIDs.contains(candidate.id) else { skipped += 1; continue }
             ids.append(candidate.id)
         }

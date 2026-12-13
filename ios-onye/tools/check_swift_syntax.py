@@ -2,6 +2,7 @@
 """Kiểm tra cú pháp bằng tree-sitter, không thay thế Swift compiler hoặc Xcode."""
 from pathlib import Path
 import sys
+from check_swift_contracts import missing_required_arguments
 try:
     from tree_sitter import Language, Parser
     import tree_sitter_swift
@@ -44,7 +45,8 @@ for path in files:
     tree = parser.parse(source)
     problems = list(errors(tree.root_node))
     shadows = list(shadowed_parameters(tree.root_node, source))
-    print(f"{path.relative_to(root)}: {'OK' if not problems and not shadows else 'LỖI'}")
+    contracts = list(missing_required_arguments(tree.root_node, source))
+    print(f"{path.relative_to(root)}: {'OK' if not problems and not shadows and not contracts else 'LỖI'}")
     for problem in problems:
         line, column = problem.start_point
         print(f"  dòng {line + 1}, cột {column + 1}: {problem.type}")
@@ -52,6 +54,9 @@ for path in files:
         line, column = shadow.start_point
         name = source[shadow.start_byte:shadow.end_byte].decode("utf-8", errors="replace")
         print(f"  dòng {line + 1}, cột {column + 1}: biến '{name}' che tham số hàm")
-    failed |= bool(problems or shadows)
-print("Chỉ kiểm tra cú pháp và trùng tên tham số ở thân hàm; không kiểm tra kiểu, liên kết iOS SDK hoặc hành vi ứng dụng.")
+    for call, name, missing in contracts:
+        line, column = call.start_point
+        print(f"  dòng {line + 1}, cột {column + 1}: gọi {name} thiếu nhãn: {', '.join(sorted(missing))}")
+    failed |= bool(problems or shadows or contracts)
+print("Chỉ kiểm tra cú pháp, che tham số và một số nhãn gọi hàm; không kiểm tra kiểu, liên kết iOS SDK hoặc hành vi ứng dụng.")
 raise SystemExit(1 if failed else 0)

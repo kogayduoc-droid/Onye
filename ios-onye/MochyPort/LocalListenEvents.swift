@@ -1,16 +1,18 @@
 import Foundation
 
-/// Một lượt đủ điều kiện theo bộ đếm iOS, không chứa URL hay thời lượng nghe thực tế.
+/// Một lượt đủ điều kiện; thời gian tùy chọn là ước lượng theo đồng hồ đơn điệu, không chứa URL.
 struct LocalListenEvent: Codable, Equatable, Identifiable {
     let id: UUID
     let filename: String
     let timestamp: Double
+    var listenedSeconds: Double? = nil
 }
 
 enum LocalListenEvents {
     static let key = "onye.listenEvents.v1"
     static let maximumEvents = 1_000
     static let maximumBytes = 3_000_000
+    static let maximumListenedSeconds: Double = 7 * 24 * 60 * 60
     enum State: Equatable {
         case disabled
         case enabled([LocalListenEvent])
@@ -24,7 +26,8 @@ enum LocalListenEvents {
             ids.insert(event.id).inserted && !event.filename.isEmpty && event.filename != "." && event.filename != ".." &&
             event.filename.utf8.count <= 2_000 && !event.filename.contains("/") && !event.filename.contains("\\") &&
             !event.filename.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) }) &&
-            event.timestamp.isFinite && (0...LocalLastListens.maximumTimestamp).contains(event.timestamp)
+            event.timestamp.isFinite && (0...LocalLastListens.maximumTimestamp).contains(event.timestamp) &&
+            (event.listenedSeconds.map { $0.isFinite && (0...maximumListenedSeconds).contains($0) } ?? true)
         }
     }
 
@@ -47,6 +50,16 @@ enum LocalListenEvents {
         guard read(defaults) == .enabled(expected) else { return false }
         defaults.removeObject(forKey: key)
         return true
+    }
+
+    /// Không tạo lại sự kiện đã xóa hoặc giảm thời gian đã ghi; lịch sử cũ không tự có thời lượng.
+    static func updatingDuration(id: UUID, filename: String, seconds: Double, in events: [LocalListenEvent]) -> [LocalListenEvent]? {
+        guard valid(events), seconds.isFinite, (0...maximumListenedSeconds).contains(seconds),
+              let index = events.firstIndex(where: { $0.id == id && $0.filename == filename }),
+              let previous = events[index].listenedSeconds, seconds >= previous else { return nil }
+        var updated = events
+        updated[index].listenedSeconds = seconds
+        return updated
     }
 
     static func adding(_ event: LocalListenEvent, to events: [LocalListenEvent]) -> [LocalListenEvent]? {

@@ -43,4 +43,17 @@ final class PlaylistCompareTests: XCTestCase {
         XCTAssertNil(PlaylistCompare.make(a: left, b: right, operation: .union, keepMissing: true, available: []))
         XCTAssertNotNil(PlaylistCompare.make(a: left, b: right, operation: .intersection, keepMissing: true, available: []))
     }
+    func testAmbiguousIDsAreNotTreatedAsMissingOrRetainedSilently() throws {
+        for keepMissing in [true, false] {
+            XCTAssertNil(PlaylistCompare.make(a: a, b: b, operation: .union, keepMissing: keepMissing,
+                                              available: available.subtracting(["shared"]), ambiguous: ["shared"]))
+            let before = try XCTUnwrap(PlaylistCompare.make(a: a, b: b, operation: .union,
+                                                          keepMissing: keepMissing, available: available))
+            XCTAssertFalse(PlaylistCompare.stillValid(before, a: a, b: b,
+                                                       available: available.subtracting(["shared"]), ambiguous: ["shared"]))
+        }
+        XCTAssertNotNil(PlaylistCompare.make(a: a, b: b, operation: .onlyA, keepMissing: true,
+                                             available: available.subtracting(["b"]), ambiguous: ["b"]))
+    }
+
 }

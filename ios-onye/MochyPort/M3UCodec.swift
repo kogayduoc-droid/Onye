@@ -116,16 +116,23 @@ enum M3UCodec {
         return ParseResult(names: names, invalidCount: invalid, duplicateCount: duplicates, mappedPathCount: mapped, ambiguousCount: discarded)
     }
 
-    struct ImportPlan {
+    struct ImportPlan: Equatable {
         let included: [String]
         let availableCount: Int
         let missingCount: Int
+        let ambiguousCount: Int
+        let availableIDs: Set<String>
+        let ambiguousIDs: Set<String>
     }
 
-    static func plan(_ parsed: ParseResult, available: Set<String>, keepMissing: Bool) -> ImportPlan {
-        let present = parsed.names.filter { available.contains($0) }
-        return ImportPlan(included: keepMissing ? parsed.names : present, availableCount: present.count,
-                          missingCount: parsed.names.count - present.count)
+    /// ID mơ hồ không phải tệp thiếu và không được giữ như tham chiếu thiếu.
+    static func plan(_ parsed: ParseResult, available: Set<String>, keepMissing: Bool,
+                     ambiguous: Set<String> = []) -> ImportPlan {
+        let valid = parsed.names.filter { !ambiguous.contains($0) }
+        let present = valid.filter { available.contains($0) }
+        return ImportPlan(included: keepMissing ? valid : present, availableCount: present.count,
+                          missingCount: valid.count - present.count, ambiguousCount: parsed.names.count - valid.count,
+                          availableIDs: Set(present), ambiguousIDs: Set(parsed.names.filter { ambiguous.contains($0) }))
     }
 
     enum ImportFailure: Error { case unsupported, empty, invalid, coordination }

@@ -13,11 +13,13 @@ enum CSVPlaylistMatchMode: String, CaseIterable, Identifiable {
 
 struct CSVFilenamePlan: Equatable {
     let names: [String]
-    let included: [String]
-    let availableCount: Int
-    let missingCount: Int
+    let match: M3UCodec.ImportPlan
     let invalidCount: Int
     let duplicateCount: Int
+    var included: [String] { match.included }
+    var availableCount: Int { match.availableCount }
+    var missingCount: Int { match.missingCount }
+    var ambiguousCount: Int { match.ambiguousCount }
 }
 
 enum CSVPlaylistImport {
@@ -112,7 +114,7 @@ enum CSVPlaylistImport {
     }
 
     static func filenames(_ table: CSVPlaylistTable, column: Int, hasHeader: Bool, available: Set<String>,
-                          keepMissing: Bool, undoSpreadsheetProtection: Bool) -> CSVFilenamePlan? {
+                          keepMissing: Bool, undoSpreadsheetProtection: Bool, ambiguous: Set<String> = []) -> CSVFilenamePlan? {
         guard column >= 0, column < table.columns, available.count <= M3UMetadataImport.maximumTracks else { return nil }
         let rows = table.rows.dropFirst(hasHeader ? 1 : 0)
         guard rows.count <= M3UMetadataImport.maximum else { return nil }
@@ -125,9 +127,10 @@ enum CSVPlaylistImport {
             guard seen.insert(value).inserted else { duplicates += 1; continue }
             names.append(value)
         }
-        let present = names.filter { available.contains($0) }
-        return CSVFilenamePlan(names: names, included: keepMissing ? names : present, availableCount: present.count,
-                               missingCount: names.count - present.count, invalidCount: invalid, duplicateCount: duplicates)
+        let parsed = M3UCodec.ParseResult(names: names, invalidCount: invalid, duplicateCount: duplicates,
+                                          mappedPathCount: 0, ambiguousCount: 0)
+        let match = M3UCodec.plan(parsed, available: available, keepMissing: keepMissing, ambiguous: ambiguous)
+        return CSVFilenamePlan(names: names, match: match, invalidCount: invalid, duplicateCount: duplicates)
     }
 
     static func metadata(_ table: CSVPlaylistTable, title: Int, artist: Int, hasHeader: Bool,

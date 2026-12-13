@@ -18,11 +18,11 @@ struct PlaylistCSVImportView: View {
     @State private var message: String?
     @State private var saved = false
 
-    private var available: Set<String> { Set(library.tracks.filter { $0.stableID == nil }.map(\.id)) }
     var body: some View {
+        let index = library.localIndex
         let input = mode == .metadata ? table.flatMap { CSVPlaylistImport.metadata($0, title: titleColumn, artist: artistColumn, hasHeader: header, undoSpreadsheetProtection: undoProtection) } : nil
         let metadataPlan = input.flatMap { library.m3uMetadataPlan($0) }
-        let filenamePlan = mode == .filename ? table.flatMap { CSVPlaylistImport.filenames($0, column: filenameColumn, hasHeader: header, available: available, keepMissing: keepMissing, undoSpreadsheetProtection: undoProtection) } : nil
+        let filenamePlan = mode == .filename ? table.flatMap { CSVPlaylistImport.filenames($0, column: filenameColumn, hasHeader: header, available: index.available, keepMissing: keepMissing, undoSpreadsheetProtection: undoProtection, ambiguous: index.ambiguous) } : nil
         NavigationStack {
             Form {
                 Section("Tệp CSV") {
@@ -55,7 +55,7 @@ struct PlaylistCSVImportView: View {
                                 ForEach(0..<table.columns, id: \.self) { index in Text(columnName(index, table: table)).tag(index) }
                             }.disabled(saved)
                             Toggle("Giữ tham chiếu bài chưa có", isOn: $keepMissing).disabled(saved)
-                            Text("Tên phải khớp chính xác; không bóc tên từ đường dẫn. Tệp thiếu không phát được cho đến khi nhập lại cùng tên.")
+                            Text("Tên phải khớp chính xác; không bóc tên từ đường dẫn. ID mơ hồ luôn bị bỏ; tệp thiếu không phát được cho đến khi nhập lại cùng tên.")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         Toggle("Gỡ dấu bảo vệ bảng tính của Onye", isOn: $undoProtection).disabled(saved)
@@ -79,20 +79,21 @@ struct PlaylistCSVImportView: View {
                                     message = "Thư viện hoặc metadata đã thay đổi; hãy xem lại kết quả."; return
                                 }
                                 let parsed = M3UCodec.ParseResult(names: fresh.ids, invalidCount: fresh.invalid, duplicateCount: fresh.duplicates, mappedPathCount: 0, ambiguousCount: fresh.ambiguous)
-                                if library.importM3U(name: playlistName, parsed: parsed, keepMissing: false) != nil {
+                                let expected = M3UCodec.plan(parsed, available: index.available, keepMissing: false, ambiguous: index.ambiguous)
+                                if library.importM3U(name: playlistName, parsed: parsed, keepMissing: false, expected: expected) != nil {
                                     saved = true; message = "Đã tạo playlist với \(fresh.ids.count) bài; không sao chép hay tải tệp nhạc."
                                 } else { message = "Không tạo được playlist; kiểm tra kết quả và giới hạn playlist." }
                             }.disabled(saved || plan.ids.isEmpty)
                         } else if mode == .filename, let plan = filenamePlan {
-                            Text("Có trên máy: \(plan.availableCount) · Thiếu: \(plan.missingCount) · Trùng: \(plan.duplicateCount) · Không hợp lệ: \(plan.invalidCount).")
+                            Text("Có trên máy: \(plan.availableCount) · Thiếu: \(plan.missingCount) · ID mơ hồ bị bỏ: \(plan.ambiguousCount) · Trùng: \(plan.duplicateCount) · Không hợp lệ: \(plan.invalidCount).")
                             ForEach(Array(plan.included.prefix(20)), id: \.self) { Text($0).font(.caption) }
                             if plan.included.count > 20 { Text("Chỉ hiện 20 tên tệp đầu.").font(.caption).foregroundStyle(.secondary) }
                             Button("Tạo playlist từ tên tệp") {
-                                guard let fresh = CSVPlaylistImport.filenames(table, column: filenameColumn, hasHeader: header, available: available, keepMissing: keepMissing, undoSpreadsheetProtection: undoProtection), fresh == plan else {
+                                guard let fresh = CSVPlaylistImport.filenames(table, column: filenameColumn, hasHeader: header, available: library.localIndex.available, keepMissing: keepMissing, undoSpreadsheetProtection: undoProtection, ambiguous: library.localIndex.ambiguous), fresh == plan else {
                                     message = "Thư viện đã thay đổi; hãy xem lại kết quả."; return
                                 }
                                 let parsed = M3UCodec.ParseResult(names: fresh.names, invalidCount: fresh.invalidCount, duplicateCount: fresh.duplicateCount, mappedPathCount: 0, ambiguousCount: 0)
-                                if library.importM3U(name: playlistName, parsed: parsed, keepMissing: keepMissing) != nil {
+                                if library.importM3U(name: playlistName, parsed: parsed, keepMissing: keepMissing, expected: plan.match) != nil {
                                     saved = true; message = "Đã tạo playlist với \(fresh.included.count) mục; không sao chép hay tải tệp nhạc."
                                 } else { message = "Không tạo được playlist; kiểm tra kết quả và giới hạn playlist." }
                             }.disabled(saved || plan.included.isEmpty)

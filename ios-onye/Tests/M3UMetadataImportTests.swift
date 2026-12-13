@@ -40,4 +40,13 @@ final class M3UMetadataImportTests: XCTestCase {
         let lines = Array(repeating: "#EXTINF:-1,Artist - Song", count: 10_001).joined(separator: "\n")
         XCTAssertNil(M3UMetadataImport.parse(Data(lines.utf8)))
     }
+    func testExactMetadataDoesNotResolveAmbiguousLibraryID() throws {
+        let input = M3UExtendedInput(entries: [M3UExtendedEntry(artist: "Artist", title: "Song")], invalidCount: 0)
+        let tracks = [M3UMetadataTrack(id: "shared.mp3", title: "Song", artist: "Artist")]
+        let result = try XCTUnwrap(M3UMetadataImport.resolve(input, tracks: tracks, ambiguousIDs: ["shared.mp3"]))
+        XCTAssertEqual(result.ids, [])
+        XCTAssertEqual(result.ambiguous, 1)
+        XCTAssertEqual(result.missing, 0)
+    }
+
 }

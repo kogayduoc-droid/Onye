@@ -1,3 +1,4 @@
+// Onye iOS is a port of Mochy Music by realidkroo: https://github.com/realidkroo/Mochy-Music
 import SwiftUI
 import AVFoundation
 import MediaPlayer
@@ -259,6 +260,8 @@ final class LocalLibrary: ObservableObject {
     private var shuffleNavigator = ShuffleNavigator()
     private var scrobbleProgress = ScrobbleProgress()
     private var localListenProgress = ScrobbleProgress()
+    private var activeListenEventID: UUID?
+    private var lastListenEventSeconds: Double = 0
     private var scrobbleTasks: [UUID: Task<Void, Never>] = [:]
     private var metadataTask: Task<Void, Never>?
     private var artworkTask: Task<Void, Never>?
@@ -381,18 +384,39 @@ final class LocalLibrary: ObservableObject {
             let timestamp = Date().timeIntervalSince1970
             LocalLastListens.record(track.id, at: timestamp, values: &localLastListens)
             persistLastListens()
-            recordListenEvent(filename: track.id, timestamp: timestamp)
+            recordListenEvent(filename: track.id, timestamp: timestamp, seconds: localListenProgress.listened)
         }
         persistPlayCounts()
     }
 
-    private func recordListenEvent(filename: String, timestamp: Double) {
-        guard case .enabled(let events) = localListenEventsState,
-              let updated = LocalListenEvents.adding(LocalListenEvent(id: UUID(), filename: filename, timestamp: timestamp), to: events) else { return }
+    private func recordListenEvent(filename: String, timestamp: Double, seconds: Double) {
+        activeListenEventID = nil
+        guard seconds.isFinite, seconds >= 0, case .enabled(let events) = localListenEventsState else { return }
+        let duration = min(seconds, LocalListenEvents.maximumListenedSeconds)
+        let event = LocalListenEvent(id: UUID(), filename: filename, timestamp: timestamp, listenedSeconds: duration)
+        guard let updated = LocalListenEvents.adding(event, to: events) else { return }
         if LocalListenEvents.write(updated, expected: .enabled(events), defaults: .standard) {
             localListenEventsState = .enabled(updated)
+            activeListenEventID = event.id
+            lastListenEventSeconds = duration
+        } else { localListenEventsState = LocalListenEvents.read(.standard) }
+    }
+
+    /// Ghi theo lô 15 giây hoặc khi dừng/đổi bài. Không khôi phục lượt đã xóa/tắt.
+    private func flushListenEventDuration(force: Bool = false) {
+        guard let id = activeListenEventID, let track = current, localIndex.matches(track),
+              case .enabled(let events) = localListenEventsState else { return }
+        let seconds = min(localListenProgress.listened, LocalListenEvents.maximumListenedSeconds)
+        guard seconds.isFinite, seconds > lastListenEventSeconds,
+              force || seconds - lastListenEventSeconds >= 15 else { return }
+        guard let updated = LocalListenEvents.updatingDuration(id: id, filename: track.id, seconds: seconds, in: events) else {
+            activeListenEventID = nil; return
+        }
+        if LocalListenEvents.write(updated, expected: .enabled(events), defaults: .standard) {
+            localListenEventsState = .enabled(updated)
+            lastListenEventSeconds = seconds
         } else {
-            // Đọc lại trạng thái thay vì ghi đè dữ liệu thay đổi/lỗi; không ngăn thống kê hiện có.
+            activeListenEventID = nil
             localListenEventsState = LocalListenEvents.read(.standard)
         }
     }
@@ -1378,7 +1402,11 @@ final class LocalLibrary: ObservableObject {
                            playCount: localPlayCounts[track.id] ?? 0, lastListenedAt: localLastListens[track.id])
         }
         let byID = Dictionary(tracks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        return PlaylistViewSortRules.sorted(keys, order: order, reversed: reversed).compactMap { byID[$0] }
+        let times: [String: Double]
+        if order == .listeningTime, case .enabled(let events) = localListenEventsState {
+            times = LocalTopListenEvents.measuredTotals(events, now: Date().timeIntervalSince1970) ?? [:]
+        } else { times = [:] }
+        return PlaylistViewSortRules.sorted(keys, order: order, reversed: reversed, listeningTimes: times).compactMap { byID[$0] }
     }
 
     func sortedAlbumTracks(_ values: [Track]) -> [Track] {
@@ -1804,6 +1832,8 @@ final class LocalLibrary: ObservableObject {
     }
 
     private func start(_ track: Track, autoplay: Bool = true, preserveListeningProgress: Bool = false) {
+        flushListenEventDuration(force: true)
+        if !preserveListeningProgress || current?.id != track.id { activeListenEventID = nil }
         savePodcastProgress()
         seekTimeoutTask?.cancel()
         seekTimeoutTask = nil
@@ -1892,6 +1922,7 @@ final class LocalLibrary: ObservableObject {
                     let event = self.localListenProgress.tick(now: ProcessInfo.processInfo.systemUptime,
                         playing: self.isPlaying && observedPlayer.timeControlStatus == .playing, duration: self.duration)
                     if event.submit { self.recordLocalListen(current) }
+                    self.flushListenEventDuration()
                 }
                 if PlaybackStateRules.canCapturePosition(restorationPending: self.restorationSeekID != nil, bookmarkPending: self.bookmarkSeekID != nil, loopPending: self.abSeekID != nil), self.scrobbleEnabled, let current = self.current, current.scrobbleURL != nil {
                     let events = self.scrobbleProgress.tick(now: ProcessInfo.processInfo.systemUptime,
@@ -1943,6 +1974,7 @@ final class LocalLibrary: ObservableObject {
     }
 
     private func markPlaybackFailure(_ message: String) {
+        flushListenEventDuration(force: true)
         interruptionState.invalidateResume()
         // Không giữ vị trí tua dự kiến khi lỗi xảy ra trước callback seek.
         seekTimeoutTask?.cancel()
@@ -2095,6 +2127,7 @@ final class LocalLibrary: ObservableObject {
     func toggle() { if isPlaying { pause() } else { resume() } }
 
     func pause() {
+        flushListenEventDuration(force: true)
         interruptionState.invalidateResume()
         resumeAfterSeek = false
         scrobbleProgress.interrupt()
@@ -2118,7 +2151,9 @@ final class LocalLibrary: ObservableObject {
         if PlaybackStateRules.canCapturePosition(restorationPending: restorationSeekID != nil, bookmarkPending: bookmarkSeekID != nil, loopPending: abSeekID != nil) && PlaybackStateRules.shouldRestartAtEnd(position: position, duration: duration) {
             // Phát lại từ đầu là một lượt mới, khác với thử lại sau lỗi giữa bài.
             scrobbleProgress = ScrobbleProgress()
+            flushListenEventDuration(force: true)
             localListenProgress = ScrobbleProgress()
+            activeListenEventID = nil
             requestRestorationSeek(0, userInitiated: true)
         }
         // Metadata có thể đã đổi khi đang phát; chỉ đổi hệ số khi player còn tạm dừng.
@@ -2448,14 +2483,19 @@ final class LocalLibrary: ObservableObject {
     }
 
     func queuePlaylistPlan() -> QueuePlaylistPlan {
-        let available = Set(tracks.filter { $0.stableID == nil }.map(\.id))
-        return QueuePlaylistPolicy.make(items: queue.map { QueuePlaylistItem(id: $0.id, isLocal: $0.stableID == nil) }, available: available)
+        let index = localIndex
+        let items = queue.map { QueuePlaylistItem(id: $0.id, isLocal: $0.stableID == nil, snapshotURL: $0.url) }
+        return QueuePlaylistPolicy.make(items: items, available: index.available, matchesSnapshot: { item in
+            guard let url = item.snapshotURL else { return false }
+            return index.matches(id: item.id, url: url)
+        })
     }
 
-    func saveQueueAsPlaylist(name: String) -> (plan: QueuePlaylistPlan?, error: String?) {
+    func saveQueueAsPlaylist(name: String, expected: QueuePlaylistPlan) -> (plan: QueuePlaylistPlan?, error: String?) {
         guard let clean = PlaylistPolicy.name(name) else { return (nil, "Tên playlist không được để trống.") }
         guard playlists.count < PlaylistPolicy.maximumPlaylists else { return (nil, "Đã đạt giới hạn số playlist.") }
         let plan = queuePlaylistPlan()
+        guard plan == expected else { return (nil, "Hàng đợi hoặc thư viện đã thay đổi. Hãy xem trước lại.") }
         guard !plan.ids.isEmpty else { return (nil, "Không có bài trên máy hợp lệ để lưu. Bài máy chủ không được lưu vào playlist cục bộ.") }
         let playlist = LocalPlaylist(id: UUID(), name: clean, trackIDs: plan.ids)
         let updated = playlists + [playlist]
@@ -2466,14 +2506,18 @@ final class LocalLibrary: ObservableObject {
     }
 
     func collectionPlaylistPlan(items: [QueuePlaylistItem]) -> QueuePlaylistPlan {
-        let available = Set(tracks.filter { $0.stableID == nil }.map(\.id))
-        return QueuePlaylistPolicy.make(items: items, available: available)
+        let index = localIndex
+        return QueuePlaylistPolicy.make(items: items, available: index.available, matchesSnapshot: { item in
+            guard let url = item.snapshotURL else { return false }
+            return index.matches(id: item.id, url: url)
+        })
     }
 
-    func saveCollectionAsPlaylist(name: String, items: [QueuePlaylistItem]) -> (plan: QueuePlaylistPlan?, error: String?) {
+    func saveCollectionAsPlaylist(name: String, items: [QueuePlaylistItem], expected: QueuePlaylistPlan) -> (plan: QueuePlaylistPlan?, error: String?) {
         guard let clean = PlaylistPolicy.name(name) else { return (nil, "Tên playlist không được để trống.") }
         guard playlists.count < PlaylistPolicy.maximumPlaylists else { return (nil, "Đã đạt giới hạn số playlist.") }
         let plan = collectionPlaylistPlan(items: items)
+        guard plan == expected else { return (nil, "Thư viện hoặc các mục có thể lưu đã thay đổi. Hãy xem trước và xác nhận lại.") }
         guard !plan.ids.isEmpty else { return (nil, "Không có bài cục bộ hợp lệ để lưu.") }
         let updated = playlists + [LocalPlaylist(id: UUID(), name: clean, trackIDs: plan.ids)]
         guard let data = try? JSONEncoder().encode(updated) else { return (nil, "Không thể mã hóa playlist; chưa thay đổi thư viện.") }
@@ -2486,7 +2530,7 @@ final class LocalLibrary: ObservableObject {
         guard let first = playlists.first(where: { $0.id == a }),
               let second = playlists.first(where: { $0.id == b }) else { return nil }
         return PlaylistCompare.make(a: first, b: second, operation: operation, keepMissing: keepMissing,
-                                    available: Set(tracks.filter { $0.stableID == nil }.map(\.id)))
+                                    available: localIndex.available, ambiguous: localIndex.ambiguous)
     }
 
     func savePlaylistComparison(_ plan: PlaylistComparePlan, name: String) -> String? {
@@ -2495,7 +2539,7 @@ final class LocalLibrary: ObservableObject {
         guard let first = playlists.first(where: { $0.id == plan.sourceA }),
               let second = playlists.first(where: { $0.id == plan.sourceB }),
               PlaylistCompare.stillValid(plan, a: first, b: second,
-                  available: Set(tracks.filter { $0.stableID == nil }.map(\.id))) else {
+                  available: localIndex.available, ambiguous: localIndex.ambiguous) else {
             return "Danh sách nguồn hoặc trạng thái tệp đã thay đổi; hãy xem trước lại."
         }
         guard !plan.result.isEmpty else { return "Kết quả rỗng; không tạo playlist." }
@@ -2519,19 +2563,20 @@ final class LocalLibrary: ObservableObject {
             guard track.stableID == nil, let artist = effectiveArtist(track) else { return nil }
             return M3UMetadataTrack(id: track.id, title: displayTitle(track), artist: artist)
         }
-        return M3UMetadataImport.resolve(input, tracks: candidates)
+        return M3UMetadataImport.resolve(input, tracks: candidates, ambiguousIDs: localIndex.ambiguous)
     }
 
-    func importM3U(name: String, parsed: M3UCodec.ParseResult, keepMissing: Bool) -> (imported: Int, missing: Int)? {
+    func importM3U(name: String, parsed: M3UCodec.ParseResult, keepMissing: Bool, expected: M3UCodec.ImportPlan) -> (imported: Int, missing: Int, ambiguous: Int)? {
         guard playlists.count < PlaylistPolicy.maximumPlaylists, !parsed.names.isEmpty else { return nil }
-        let available = Set(tracks.map(\.id))
-        let plan = M3UCodec.plan(parsed, available: available, keepMissing: keepMissing)
-        guard !plan.included.isEmpty else { return nil }
+        let plan = M3UCodec.plan(parsed, available: localIndex.available, keepMissing: keepMissing, ambiguous: localIndex.ambiguous)
+        guard plan == expected, !plan.included.isEmpty else { return nil }
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let playlistName = String((trimmed.isEmpty ? "Playlist đã nhập" : trimmed).prefix(300))
-        playlists.append(LocalPlaylist(id: UUID(), name: playlistName, trackIDs: plan.included))
-        savePlaylists()
-        return (plan.availableCount, plan.missingCount)
+        let updated = playlists + [LocalPlaylist(id: UUID(), name: playlistName, trackIDs: plan.included)]
+        guard let data = try? JSONEncoder().encode(updated) else { return nil }
+        UserDefaults.standard.set(data, forKey: "onye.playlists")
+        playlists = updated
+        return (plan.availableCount, plan.missingCount, plan.ambiguousCount)
     }
 
     func missingPlaylistIDs(_ id: UUID) -> [String] {
@@ -3044,6 +3089,7 @@ final class LocalLibrary: ObservableObject {
     }
 
     private func trackFinished() {
+        flushListenEventDuration(force: true)
         // Một thông báo kết thúc đến muộn trong lúc seek không được tự chuyển bài.
         guard isPlaying, !interruptionState.active,
               PlaybackStateRules.canCapturePosition(restorationPending: restorationSeekID != nil, bookmarkPending: bookmarkSeekID != nil, loopPending: abSeekID != nil) else { return }
@@ -3115,7 +3161,7 @@ final class LocalLibrary: ObservableObject {
     func enqueueCollection(_ collection: [Track], playNext: Bool) -> QueueBatchPlan? {
         guard let current = current else { return nil }
         let localTracks = tracks.filter { $0.stableID == nil }
-        let candidatePlan = QueueLocalCandidates.plan(collection.map { QueueLocalCandidate(id: $0.id, isLocal: $0.stableID == nil) },
+        let candidatePlan = QueueLocalCandidates.plan(collection.map { QueueLocalCandidate(id: $0.id, isLocal: $0.stableID == nil, matchesSnapshot: localIndex.matches($0)) },
             localLibraryIDs: localTracks.map(\.id), remoteQueueIDs: Set(queue.filter { $0.stableID != nil }.map(\.id)))
         guard let raw = QueueRules.placingMany(candidatePlan.ids, in: queue.map(\.id), current: current.id, next: playNext) else { return nil }
         let plan = QueueBatchPlan(result: raw.result, accepted: raw.accepted,
@@ -3286,6 +3332,7 @@ struct LibraryView: View {
     @State private var onlyFavorites = false
     @State private var onlyDownloaded = false
     @State private var listenFilter = LocalListenFilter.all
+    @State private var showAbout = false
     @State private var showOfflineStorage = false
     @State private var showDuplicates = false
     @State private var showBookmarks = false
@@ -3298,6 +3345,7 @@ struct LibraryView: View {
     @State private var showRecent = false
     @State private var showMostPlayed = false
     @State private var showRecentlyAdded = false
+    @State private var showAlphabeticalSongs = false
     @State private var showLastRecordedListens = false
     @State private var showListenEvents = false
     @State private var showRecentSearchTracks = false
@@ -3372,11 +3420,13 @@ struct LibraryView: View {
                         }
                         Button("Làm mới thư viện") { library.manuallyRefreshLibrary() }
                             .disabled(library.isImporting || library.isDownloading || library.isBulkDownloading)
+                        Button("Giới thiệu và ghi công") { showAbout = true }
                         Button("Quản lý bản tải") { showOfflineStorage = true }
                         Button("Kiểm tra tệp trùng") { showDuplicates = true }
                         Button("Dấu vị trí") { showBookmarks = true }
                         Button("Bài nghe nhiều trên máy") { showMostPlayed = true }
                         Button("Nhạc mới thêm") { showRecentlyAdded = true }
+                        Button("Bài hát theo chữ") { showAlphabeticalSongs = true }
                         Button("Lượt nghe ghi gần nhất") { showLastRecordedListens = true }
                         Button("Lịch sử lượt nghe tùy chọn") { showListenEvents = true }
                         Button("Đã mở khi tìm") { showRecentSearchTracks = true }
@@ -3464,6 +3514,7 @@ struct LibraryView: View {
                     Text("\(library.displayTitle(draft.track)) · \(draft.snapshot.url.lastPathComponent) · \(ByteCountFormatter.string(fromByteCount: Int64(draft.snapshot.size), countStyle: .file)). " + AudioDeletionImpactPolicy.description(draft.impact) + " Cả hai lựa chọn xóa tệp và gỡ khỏi hàng đợi, không thể hoàn tác. Giữ thông tin để lại playlist, lời, dấu và thống kê theo tên tệp; xóa toàn bộ sẽ gỡ chúng. Thông tin bản tải bị xóa trong cả hai trường hợp. Nhập lại đúng tên có thể liên kết với dữ liệu cũ, kể cả khi nội dung là bài khác.")
                 }
             }
+            .sheet(isPresented: $showAbout) { AboutOnyeView() }
             .sheet(item: $trackToEdit) { track in TrackOverrideEditor(track: track).environmentObject(library) }
             .sheet(item: $audioShare) { draft in AudioShareSheet(url: draft.url) }
             .sheet(isPresented: $showPlayer) { PlayerView().environmentObject(library) }
@@ -3479,6 +3530,7 @@ struct LibraryView: View {
             .sheet(isPresented: $showRecent) { RecentTracksView().environmentObject(library) }
             .sheet(isPresented: $showMostPlayed) { MostPlayedView().environmentObject(library) }
             .sheet(isPresented: $showRecentlyAdded) { RecentlyAddedView().environmentObject(library) }
+            .sheet(isPresented: $showAlphabeticalSongs) { AlphabeticalSongsView().environmentObject(library) }
             .sheet(isPresented: $showLastRecordedListens) { LastRecordedListensView().environmentObject(library) }
             .sheet(isPresented: $showListenEvents) { LocalListenEventsView().environmentObject(library) }
             .sheet(isPresented: $showRecentSearchTracks) { RecentSearchTracksView().environmentObject(library) }
@@ -3933,6 +3985,9 @@ struct PlaylistListView: View {
                                                         duplicateCount: metadataPlan?.duplicates ?? 0, mappedPathCount: 0, ambiguousCount: metadataPlan?.ambiguous ?? 0)
                         }
                     }()
+                    let keepMissing = m3uMatchMode != .metadata && keepMissingM3U
+                    let index = library.localIndex
+                    let importPlan = M3UCodec.plan(parsed, available: index.available, keepMissing: keepMissing, ambiguous: index.ambiguous)
                     NavigationStack {
                         Form {
                             Section("Cách đối chiếu") {
@@ -3943,9 +3998,7 @@ struct PlaylistListView: View {
                                     .font(.footnote).foregroundStyle(.secondary)
                             }
                             Section("Xem trước") {
-                                let available = Set(library.tracks.map(\.id))
-                                let found = parsed.names.filter { available.contains($0) }.count
-                                Text("Có trên máy: \(found) · Chưa có: \(parsed.names.count - found)")
+                                Text("Có trên máy: \(importPlan.availableCount) · Chưa có: \(importPlan.missingCount) · ID mơ hồ bị bỏ: \(importPlan.ambiguousCount)")
                                 if m3uMatchMode != .metadata {
                                     Text("Bỏ qua: \(parsed.invalidCount) đường dẫn/tên không hỗ trợ, \(parsed.duplicateCount) mục trùng.")
                                 }
@@ -3959,7 +4012,7 @@ struct PlaylistListView: View {
                                     } else { Text("Thư viện quá 50.000 bài; không thể đối chiếu metadata.").foregroundStyle(.secondary) }
                                 }
                                 ForEach(Array(parsed.names.prefix(20)), id: \.self) { name in
-                                    HStack { Text(name); Spacer(); Text(available.contains(name) ? "Có" : "Thiếu").foregroundStyle(.secondary) }
+                                    HStack { Text(name); Spacer(); Text(index.ambiguous.contains(name) ? "ID mơ hồ" : (index.available.contains(name) ? "Có" : "Thiếu")).foregroundStyle(.secondary) }
                                         .font(.caption)
                                 }
                                 if parsed.names.count > 20 { Text("Chỉ hiển thị 20 tên đầu; nhập sẽ xử lý tất cả mục hợp lệ.").font(.caption).foregroundStyle(.secondary) }
@@ -3980,10 +4033,9 @@ struct PlaylistListView: View {
                                         pendingM3U = nil
                                         return
                                     }
-                                    let keepMissing = m3uMatchMode != .metadata && keepMissingM3U
-                                    if let report = library.importM3U(name: pendingM3UName, parsed: parsed, keepMissing: keepMissing) {
-                                        importMessage = "Đã thêm playlist: \(report.imported) bài có trên máy; \(report.missing) bài chưa có" + (keepMissing ? " được giữ tham chiếu." : " bị bỏ qua.")
-                                    } else { importMessage = "Không có bài phù hợp hoặc đã đạt giới hạn playlist." }
+                                    if let report = library.importM3U(name: pendingM3UName, parsed: parsed, keepMissing: keepMissing, expected: importPlan) {
+                                        importMessage = "Đã thêm playlist: \(report.imported) bài có trên máy; \(report.missing) bài chưa có" + (keepMissing ? " được giữ tham chiếu" : " bị bỏ qua") + "; \(report.ambiguous) ID mơ hồ bị bỏ."
+                                    } else { importMessage = "Thư viện đã thay đổi, không có bài phù hợp hoặc đã đạt giới hạn playlist. Hãy xem trước lại." }
                                     pendingM3U = nil
                                 }
                             }
@@ -4043,10 +4095,11 @@ struct PlaylistDetailView: View {
     @State private var copyMessage: String?
     @State private var sortMessage: String?
     @State private var pendingSort: LibrarySort?
-    @State private var viewSort: PlaylistViewSort = .custom
-    @State private var viewReversed = false
+    @AppStorage(PlaylistViewSort.preferenceKey) private var viewSortName = PlaylistViewSort.custom.rawValue
+    @AppStorage(PlaylistViewSort.reversePreferenceKey) private var viewReversed = false
     @State private var query = ""
     var body: some View {
+        let viewSort = PlaylistViewSort.selection(viewSortName)
         let allTracks = library.playlistTracks(playlistID)
         let allMissing = library.missingPlaylistIDs(playlistID)
         let conflicts = (library.playlists.first { $0.id == playlistID }?.trackIDs ?? []).filter {
@@ -4060,13 +4113,18 @@ struct PlaylistDetailView: View {
         let tracks = library.sortedPlaylistView(filtered, order: viewSort, reversed: viewReversed)
         let missing = allMissing.filter { LibrarySearch.matches(needle: needle, fields: [$0]) }
         List {
+            PlaylistDurationSummaryView(tracks: allTracks, missingCount: allMissing.count, conflictCount: conflicts.count)
             Section("Thứ tự hiển thị") {
-                Picker("Sắp xếp tạm", selection: $viewSort) {
-                    ForEach(PlaylistViewSort.allCases) { option in Text(option.label).tag(option) }
+                Picker("Sắp xếp tạm", selection: $viewSortName) {
+                    ForEach(PlaylistViewSort.allCases) { option in Text(option.label).tag(option.rawValue) }
+                }
+                if viewSort == .listeningTime {
+                    Text("Thời gian ước tính chỉ tính các lượt cục bộ mới có thời lượng trong tối đa 1.000 sự kiện đang lưu. Lịch sử tắt, lượt cũ hoặc dữ liệu thiếu không được xem là 0. Khác tổng thời gian của Android; xóa lịch sử sẽ thay đổi thứ tự.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
                 if viewSort != .custom {
                     Toggle("Đảo thứ tự", isOn: $viewReversed)
-                    Text("Chỉ thay đổi danh sách đang xem và thứ tự phát từ đây, không ghi lại playlist. Kéo bị tắt; mục thiếu không được sắp cùng bài có trên máy. Đảo thứ tự cũng đảo vị trí mục thiếu metadata.")
+                    Text("Áp dụng cho các playlist trên thiết bị; chỉ thay đổi hiển thị và thứ tự phát, không sửa playlist đã lưu. Kéo bị tắt; mục thiếu không được sắp cùng bài có trên máy. Đảo thứ tự cũng đảo vị trí bài thiếu metadata.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }

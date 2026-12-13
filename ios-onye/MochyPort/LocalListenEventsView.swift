@@ -4,6 +4,7 @@ import SwiftUI
 struct LocalListenEventsView: View {
     @EnvironmentObject private var library: LocalLibrary
     @Environment(\.dismiss) private var dismiss
+    @State private var showTop = false
     @State private var enableConfirm = false
     @State private var clearExpected: [LocalListenEvent]?
     @State private var disableExpected: [LocalListenEvent]?
@@ -48,6 +49,7 @@ struct LocalListenEventsView: View {
                         }
                         Text("Nhóm theo ngày và múi giờ thiết bị. Bộ lọc ngày ngắn gồm hôm nay, không gồm ngày tương lai; mốc thời gian phụ thuộc đồng hồ thiết bị.")
                             .font(.caption).foregroundStyle(.secondary)
+                        Button("Nghe nhiều theo thời gian") { showTop = true }.disabled(saved.isEmpty)
                         Button("Xuất CSV các lượt đang hiện") { pendingExport = events }.disabled(events.isEmpty || groups == nil)
                         Button(selecting ? "Xong chọn lượt" : "Chọn nhiều lượt") {
                             selecting.toggle(); selected.removeAll()
@@ -104,6 +106,7 @@ struct LocalListenEventsView: View {
                     }
                 }
             }
+            .sheet(isPresented: $showTop) { LocalTopListenEventsView().environmentObject(library) }
             .searchable(text: $query, prompt: "Tìm lượt nghe")
             .navigationTitle("Lịch sử lượt nghe")
             .toolbar { Button("Đóng") { dismiss() } }

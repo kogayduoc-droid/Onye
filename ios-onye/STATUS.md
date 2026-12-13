@@ -1,6 +1,7 @@
 # STATUS — Onye iOS
 
 ## Đang ở đâu
+- Port thử nghiệm bảng nghe nhiều theo 24 giờ/7/30/365 ngày hoặc toàn bộ lịch sử đang lưu. iOS xếp theo số sự kiện cục bộ tùy chọn (tối đa 1.000), không theo tổng thời gian nghe như Android, bỏ bài thiếu/trùng và mốc tương lai; 5 XCTest mới cần chạy.
 - Port thông tin tổng thời lượng playlist: yêu cầu đọc tối đa 1.000 tệp cục bộ bằng AVFoundation, báo riêng tệp thiếu/trùng/không đọc được và chưa đọc do giới hạn. Kết quả chỉ là ảnh chụp, không sửa tệp hay playlist; build Simulator và bước XCTest thành công trên commit `2c6e83f` ([run 48992729988](https://github.com/kogayduoc-droid/Onye/actions/runs/48992729988)); chưa thử thao tác trên iPhone.
 - Port tiếp phần duyệt thư viện: nhạc mới thêm có lọc nhóm ngày, phát/xáo trộn hoặc thêm hàng đợi từng nhóm; lựa chọn sắp xếp playlist được nhớ giữa các playlist mà không thay đổi dữ liệu. Ngày dùng mốc tạo tệp, không phải ngày nhập Android. Build simulator và bước XCTest đạt trên commit `3639eb4` ([run 48988441314](https://github.com/kogayduoc-droid/Onye/actions/runs/48988441314)); chưa thử trên iPhone.
 - Sắp xếp tạm playlist tại commit `b2c9b0c`: [build simulator và bước XCTest thành công](https://github.com/kogayduoc-droid/Onye/actions/runs/48979306590), [IPA unsigned thành công](https://github.com/kogayduoc-droid/Onye/actions/runs/48980324808). Chưa thử trên thiết bị thật; số test chi tiết không truy cập được từ sandbox.

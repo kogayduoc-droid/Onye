@@ -103,3 +103,5 @@ Kế hoạch theo chặng và cách tính tiến độ chính: `../CHECKLIST.md`
 - [x] Ghi nhớ thứ tự xem playlist trên thiết bị; thêm lọc nhóm ngày và phát/thêm hàng đợi theo nhóm nhạc mới; có XCTest, cần thử iPhone và đối chiếu dữ liệu ngày nhập Android.
 
 - [x] Viết tổng thời lượng playlist theo ảnh chụp AVFoundation, tùy chọn tính/hủy, giới hạn 1.000 tệp và phân biệt tệp thiếu/trùng/không đọc được; bổ sung XCTest. Cần thử nhiều định dạng và hủy trên thiết bị.
+
+- [x] Viết bảng nghe nhiều theo thời gian dựa trên sự kiện cục bộ tùy chọn, tìm/phát/thêm hàng đợi và XCTest; không phải bảng Android theo tổng thời gian nghe. Cần kiểm thử trên thiết bị và tiếp tục đánh giá dữ liệu thời lượng.

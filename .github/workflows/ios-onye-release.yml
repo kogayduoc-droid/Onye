@@ -1,0 +1,99 @@
+name: Onye iOS unsigned IPA release
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Workflow run ID from Onye iOS unsigned device package'
+        required: true
+        type: string
+      tag:
+        description: 'Release tag (e.g. v0.1-ios-alpha.1)'
+        required: true
+        default: 'v0.1-ios-alpha.1'
+        type: string
+      title:
+        description: 'Release title'
+        required: true
+        default: 'Onye iOS v0.1-alpha.1 (Unsigned IPA)'
+        type: string
+      prerelease:
+        description: 'Mark as pre-release'
+        required: false
+        default: true
+        type: boolean
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish-unsigned-ipa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify unsigned IPA artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/release-ipa"
+          gh run download "$RUN_ID" -n Onye-unsigned-device-package -D "$RUNNER_TEMP/release-ipa"
+          cd "$RUNNER_TEMP/release-ipa"
+          ls -lh
+          sha256sum -c Onye-unsigned.ipa.sha256
+          unzip -t Onye-unsigned.ipa >/dev/null
+          python3 "$GITHUB_WORKSPACE/ios-onye/tools/check_ipa.py" Onye-unsigned.ipa
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+          TAG: ${{ inputs.tag }}
+          TITLE: ${{ inputs.title }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          set -euo pipefail
+          SHA=$(awk '{print $1}' "$RUNNER_TEMP/release-ipa/Onye-unsigned.ipa.sha256")
+          SIZE=$(du -h "$RUNNER_TEMP/release-ipa/Onye-unsigned.ipa" | awk '{print $1}')
+          cat > "$RUNNER_TEMP/release-notes.md" <<EOF
+          # ${TITLE}
+
+          First unsigned iOS \`.ipa\` pre-release of **Onye**, a native SwiftUI port started from [Mochy Music](https://github.com/realidkroo/mochy-music) by realidkroo.
+
+          ## Files
+          - \`Onye-unsigned.ipa\` (${SIZE}, iOS 16+, Release build for \`iphoneos\`, unsigned)
+          - \`Onye-unsigned.ipa.sha256\`: \`${SHA}\`
+
+          ## Important Notes & Verification
+          - **Unsigned IPA:** Built with \`CODE_SIGNING_ALLOWED=NO\`. To install on an iPhone or iPad, re-sign it with your own Apple Developer certificate or sideloading tool (AltStore, SideStore, Sideloadly, TrollStore, etc.).
+          - **Verified:**
+            - Built for \`iphoneos\` (Release) via Xcode on macOS (\`Onye iOS unsigned device package\`, run [#${RUN_ID}](https://github.com/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID})).
+            - Passed \`ios-onye/tools/preflight.py\`, \`ios-onye/tools/check_build_contract.rb\`, \`ios-onye/tools/check_ipa.py\`, \`unzip -t\`, and SHA-256 verification.
+            - Same iOS Swift source (\`0c3ef21\` / \`2bfe0aa\`) passed simulator \`xcodebuild test\` in run [#49057990868](https://github.com/${GITHUB_REPOSITORY}/actions/runs/49057990868).
+          - **Not yet verified / Work in progress:**
+            - Not yet signed or tested on a physical iPhone/iPad (audio playback, import/delete, background playback, and UI layout on real hardware remain unverified).
+            - Contains the working technical SwiftUI build from commit \`2bfe0aa\` (the newer Liquid Glass \`UI_SPEC.md\` UI is not included yet, and Audio Lab EQ/DSP is not implemented).
+          - Prepared with AI assistance.
+
+          ## Credits & License
+          Onye is free, open-source software (GPL-3.0) with no paywalls or paid feature gates. Built on top of [Mochy Music](https://github.com/realidkroo/mochy-music) by realidkroo, which itself builds upon ViviMusic and Metrolist.
+          EOF
+          sed -i 's/^          //' "$RUNNER_TEMP/release-notes.md"
+          FLAGS=()
+          if [ "$PRERELEASE" = "true" ]; then
+            FLAGS+=(--prerelease)
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              "$RUNNER_TEMP/release-ipa/Onye-unsigned.ipa" \
+              "$RUNNER_TEMP/release-ipa/Onye-unsigned.ipa.sha256" \
+              --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes-file "$RUNNER_TEMP/release-notes.md"
+          else
+            gh release create "$TAG" \
+              "$RUNNER_TEMP/release-ipa/Onye-unsigned.ipa" \
+              "$RUNNER_TEMP/release-ipa/Onye-unsigned.ipa.sha256" \
+              --target main \
+              --title "$TITLE" \
+              --notes-file "$RUNNER_TEMP/release-notes.md" \
+              "${FLAGS[@]}"
+          fi

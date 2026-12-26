@@ -113,7 +113,7 @@ enum OnyeDesign {
     }
 }
 
-struct LiquidGlassSurface<S: Shape>: ViewModifier {
+struct LiquidGlassSurface<S: InsettableShape>: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     let shape: S
     var tint: Color = .clear
@@ -159,7 +159,7 @@ struct LiquidGlassSurface<S: Shape>: ViewModifier {
 }
 
 extension View {
-    func liquidGlass<S: Shape>(in shape: S, tint: Color = .clear, elevation: CGFloat = 12) -> some View {
+    func liquidGlass<S: InsettableShape>(in shape: S, tint: Color = .clear, elevation: CGFloat = 12) -> some View {
         modifier(LiquidGlassSurface(shape: shape, tint: tint, elevation: elevation))
     }
 }

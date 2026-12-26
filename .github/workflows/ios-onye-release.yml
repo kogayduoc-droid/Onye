@@ -57,7 +57,16 @@ jobs:
           cat > "$RUNNER_TEMP/release-notes.md" <<EOF
           # ${TITLE}
 
-          First unsigned iOS \`.ipa\` pre-release of **Onye**, a native SwiftUI port started from [Mochy Music](https://github.com/realidkroo/mochy-music) by realidkroo.
+          Unsigned iOS \`.ipa\` pre-release of **Onye**, a native SwiftUI music app ported from [Mochy Music](https://github.com/realidkroo/mochy-music) by realidkroo.
+
+          ## Highlights
+          - **Liquid Glass Navigation & Floating Mini Player:** Supports both iOS 26-style 3-tab glass bar + detached circular Search button and unified 4-tab bar, with adaptive Dark (\`#07070C\`) & Light modes and dynamic artwork ambient lighting.
+          - **4-Style Now Playing (\`NowPlayingSheet\`):**
+            1. **Đĩa cong (\`ArcVinylPlayerView\`):** Rotating vinyl disc, curved quad-bezier arc seek bar, 3-column layout, Glow lyrics overlay, and vertical volume slider.
+            2. **Lời Glow (\`GlowLyricsPlayerView\`):** Full-screen scrollable synced LRC / Enhanced LRC / TXT lyrics with bloom highlight, tap-to-seek, timing offset, and format badge (\`FLAC\`/\`AAC\`/\`OPUS\`/\`MP3\`).
+            3. **Tràn viền (\`CinematicPlayerView\`):** True-square artwork carousel (\`268pt\` center + \`264pt\` prev/next peeking naturally off screen edges), inline expandable synced lyrics, and slide-up Queue drawer.
+            4. **Equalizer & Audio Lab (\`AudioLabPlayerView\`):** Real-time 5-band biquad EQ (\`60Hz\`, \`150Hz\`, \`400Hz\`, \`1kHz\`, \`2.4kHz\`, \`-4dB\` to \`+4dB\`), **3D Room**, **8D Audio**, **Crossmix**, and 5 presets via \`MTAudioProcessingTap\` on local tracks.
+          - **Home, Library, Search & Profile Tabs:** Hero Carousel (Most Played, **Mochy Gacha**, **Crossmix**), dedicated local search with recent history, full library/playlist/Subsonic/WebDAV/backup/sleep-timer/A–B repeat tools.
 
           ## Files
           - \`Onye-unsigned.ipa\` (${SIZE}, iOS 16+, Release build for \`iphoneos\`, unsigned)
@@ -66,12 +75,11 @@ jobs:
           ## Important Notes & Verification
           - **Unsigned IPA:** Built with \`CODE_SIGNING_ALLOWED=NO\`. To install on an iPhone or iPad, re-sign it with your own Apple Developer certificate or sideloading tool (AltStore, SideStore, Sideloadly, TrollStore, etc.).
           - **Verified:**
-            - Built for \`iphoneos\` (Release) via Xcode on macOS (\`Onye iOS unsigned device package\`, run [#${RUN_ID}](https://github.com/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID})).
+            - Built cleanly for \`iphoneos\` (Release) via Xcode on macOS (\`Onye iOS unsigned device package\`, run [#${RUN_ID}](https://github.com/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID})).
             - Passed \`ios-onye/tools/preflight.py\`, \`ios-onye/tools/check_build_contract.rb\`, \`ios-onye/tools/check_ipa.py\`, \`unzip -t\`, and SHA-256 verification.
-            - Same iOS Swift source (\`0c3ef21\` / \`2bfe0aa\`) passed simulator \`xcodebuild test\` in run [#49057990868](https://github.com/${GITHUB_REPOSITORY}/actions/runs/49057990868).
-          - **Not yet verified / Work in progress:**
-            - Not yet signed or tested on a physical iPhone/iPad (audio playback, import/delete, background playback, and UI layout on real hardware remain unverified).
-            - Contains the working technical SwiftUI build from commit \`2bfe0aa\` (the newer Liquid Glass \`UI_SPEC.md\` UI is not included yet, and Audio Lab EQ/DSP is not implemented).
+          - **Not yet verified on physical hardware:**
+            - Not yet signed or runtime-tested on a physical iPhone/iPad (audio playback with \`MTAudioProcessingTap\` DSP, background audio, AirPlay, Keychain, Subsonic/WebDAV, VoiceOver, and narrow-screen/iPad layout require real-device verification).
+            - Simulator \`xcodebuild test\` for the new \`AudioLabDSPTests\` and \`OnyeLiquidGlassUITests\` has not yet run due to GitHub Actions \`macos-15\` ARM64 runner shortage.
           - Prepared with AI assistance.
 
           ## Credits & License

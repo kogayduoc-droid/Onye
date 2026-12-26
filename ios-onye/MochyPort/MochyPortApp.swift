@@ -15,9 +15,13 @@ struct OnyeApp: App {
 /// Chỉ khởi tạo bộ phát/thư viện sau khi cửa kiểm tra dữ liệu đã cho phép.
 struct OnyeLiveRoot: View {
     @StateObject private var library = LocalLibrary()
+    @StateObject private var audioLab = AudioLabController()
     @Environment(\.scenePhase) private var scenePhase
     var body: some View {
-        LibraryView().environmentObject(library)
+        OnyeRootTabView()
+            .environmentObject(library)
+            .environmentObject(audioLab)
+            .onAppear { library.audioLabProcessor = audioLab.processor }
             .onOpenURL { url in library.receiveOpenedAudio(url) }
             .onChange(of: scenePhase) { phase in
                 if phase == .active { library.enforceSleepDeadline() }
@@ -280,6 +284,7 @@ final class LocalLibrary: ObservableObject {
     private var sleepTimer: Timer?
     private var sleepTimerID: UUID?
     private var player: AVPlayer?
+    var audioLabProcessor: AudioLabDSPProcessor?
     private var activeServerReplayGain = ReplayGainTags()
     private var activeLocalReplayGain = PlaybackGainSnapshot()
     private var endObserver: NSObjectProtocol?
@@ -1875,6 +1880,14 @@ final class LocalLibrary: ObservableObject {
             errorMessage = "Không thể kích hoạt âm thanh. Bài đã mở tạm dừng; hãy thử phát lại."
         }
         let item = AVPlayerItem(url: track.url)
+        if track.url.isFileURL, let processor = audioLabProcessor {
+            Task { [weak self, weak item] in
+                guard let item = item else { return }
+                let mix = await AudioLabTapBuilder.makeAudioMix(for: item.asset, processor: processor)
+                guard let self = self, self.player?.currentItem === item, let mix = mix else { return }
+                item.audioMix = mix
+            }
+        }
         originalPitchAlgorithm = item.audioTimePitchAlgorithm
         if let algorithm = playbackPitchMode.algorithm { item.audioTimePitchAlgorithm = algorithm }
         // Áp đúng bài mới trước khi player bắt đầu; giữ bản gain server ổn định trong phiên phát.
@@ -3322,6 +3335,8 @@ final class LocalLibrary: ObservableObject {
 }
 
 struct LibraryView: View {
+    var showLegacyMiniPlayer: Bool = true
+    var onOpenPlayer: (() -> Void)? = nil
     @EnvironmentObject var library: LocalLibrary
     @State private var importing = false
     @State private var importingFolder = false
@@ -3374,7 +3389,7 @@ struct LibraryView: View {
                     }.padding()
                 } else {
                     List(filtered) { track in
-                        Button { library.rememberSearchTrack(track, query: search); library.play(track, in: filtered); showPlayer = true } label: {
+                        Button { library.rememberSearchTrack(track, query: search); library.play(track, in: filtered); if let open = onOpenPlayer { open() } else { showPlayer = true } } label: {
                             HStack(spacing: 14) {
                                 CoverThumbnail(image: library.artwork(for: track.id), size: 42)
                                     .onAppear { library.ensureLocalArtwork(for: track) }
@@ -3410,8 +3425,8 @@ struct LibraryView: View {
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Menu {
-                        Button("Phát các bài đang hiện") { library.playCollection(filtered, shuffled: false); showPlayer = true }.disabled(filtered.isEmpty)
-                        Button("Phát ngẫu nhiên các bài đang hiện") { library.playCollection(filtered, shuffled: true); showPlayer = true }.disabled(filtered.isEmpty)
+                        Button("Phát các bài đang hiện") { library.playCollection(filtered, shuffled: false); if let open = onOpenPlayer { open() } else { showPlayer = true } }.disabled(filtered.isEmpty)
+                        Button("Phát ngẫu nhiên các bài đang hiện") { library.playCollection(filtered, shuffled: true); if let open = onOpenPlayer { open() } else { showPlayer = true } }.disabled(filtered.isEmpty)
                         Divider()
                         Toggle("Chỉ hiện yêu thích", isOn: $onlyFavorites)
                         Toggle("Chỉ hiện bài đã tải", isOn: $onlyDownloaded)
@@ -3474,13 +3489,17 @@ struct LibraryView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                if let current = library.current {
-                    HStack {
-                        Button { showPlayer = true } label: {
-                            HStack { Image(systemName: "music.note"); Text(library.displayTitle(current)).lineLimit(1); Spacer() }
-                        }.foregroundStyle(.primary)
-                        Button { library.toggle() } label: { Image(systemName: library.isPlaying ? "pause.fill" : "play.fill") }
-                    }.padding().background(.ultraThinMaterial)
+                if showLegacyMiniPlayer {
+                    if let current = library.current {
+                        HStack {
+                            Button { showPlayer = true } label: {
+                                HStack { Image(systemName: "music.note"); Text(library.displayTitle(current)).lineLimit(1); Spacer() }
+                            }.foregroundStyle(.primary)
+                            Button { library.toggle() } label: { Image(systemName: library.isPlaying ? "pause.fill" : "play.fill") }
+                        }.padding().background(.ultraThinMaterial)
+                    }
+                } else {
+                    Color.clear.frame(height: library.current == nil ? 76 : 146)
                 }
             }
             .fileImporter(isPresented: $importing, allowedContentTypes: [.audio], allowsMultipleSelection: true) { result in
